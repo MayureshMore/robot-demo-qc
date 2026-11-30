@@ -2,6 +2,26 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-11-30 · driver: MM
+
+Done
+- Repo moved on this machine to `Robotics Projects/Robot-demo/robot-demo-qc` (notes, PR texts
+  and team files beside it); the `demoqc` env was re-pointed with `pip install -e`.
+- T1 interfaces (#2) on `mm/feat/interfaces`, PR #26 (stacked on #25 → #1): `schema.py`,
+  `Episode` + `VideoSource` protocol, `testing.py` fakes, `provenance.py`, `demo-qc` CLI with
+  per-module commands; fixtures; 35 tests pass. SP requested as reviewer.
+- Change from the plan: `CheckResult` and `Draft` live in `schema.py` (recorded in plan.md I3).
+
+Next
+- MM: T2 loader (#3): real `VideoSource` (PyAV, local or Hub range reads), dataset loader,
+  pinned LeRobot; decide how CI installs PyTorch (plan section 5, item 4).
+- SP: review #1, then #25 and #26. ZP: accept the invitation, then review #26 (I2, I3).
+- After #1 merges: rebase #25 and #26 onto `main` (force-push of MM's own branches; ask first).
+
+Blockers
+- ZP's invitation is still pending.
+- #26 is about 780 lines, over the 400 guideline; split into one commit per interface.
+
 ## 2026-11-29 · driver: MM
 
 Done
