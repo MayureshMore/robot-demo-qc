@@ -125,6 +125,9 @@ Tests that download real datasets are skipped unless asked for:
 pytest -q --run-network
 ```
 
+API keys go in a `.env` file at the repo root (git-ignored; names in `.env.example`); `demo-qc`
+reads it. Never put a key on a command line.
+
 Branches, commit format, authorship and PR rules are in [CLAUDE.md](CLAUDE.md). Who did what is
 in [CONTRIBUTIONS.md](CONTRIBUTIONS.md). Decisions are in [docs/decisions.md](docs/decisions.md).
 

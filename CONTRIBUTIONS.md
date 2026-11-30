@@ -27,6 +27,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
   resumable runs with a spending cap (D12); `demo-qc judge`.
 - **T7 metrics** (#8, `mm/feat/metrics`): failure recall and precision, balanced accuracy, bootstrap
   and paired-bootstrap CIs, Cohen's kappa with a CI, both suboptimal treatments.
+- **T6 judge runs, step 1** (#7, `mm/exp/judge-runs`): resume key includes the prompt version,
+  `.env` loading, `demo-qc judge --count-only` (free input-token counts); run plan posted on #7.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
