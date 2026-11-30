@@ -1,7 +1,15 @@
 import numpy as np
+import pandas as pd
 import pytest
 
-from demo_qc.load import Episode, VideoSource
+from demo_qc.load import (
+    DemoDataset,
+    Episode,
+    VideoSource,
+    default_camera,
+    parse_episode_spec,
+    resolve_camera,
+)
 from demo_qc.testing import FRONT, FakeVideo, frame_number, make_episode
 
 
@@ -54,3 +62,48 @@ def test_max_side_and_custom_pixels():
     assert max(frame.shape[:2]) <= 50 and frame.max() == 0
     with pytest.raises(KeyError):
         dark.frames(0, "observation.images.top", [0.0])
+
+
+def _meta():
+    return pd.DataFrame(
+        {
+            "episode_index": [3, 7],
+            "tasks": [["Pick up the cube"], ["Put the cube in the bowl"]],
+            "success_class": ["successful", "failure"],
+            "policy_type": ["teleoperated", "act"],
+        }
+    )
+
+
+def test_from_arrays_slices_unsorted_rows_into_episodes():
+    # rows arrive shuffled: episode 7 first, episode 3's frames out of order
+    ep_col = [7, 7, 3, 3, 3]
+    ts = [10.0, 10.1, 5.2, 5.0, 5.1]
+    state = np.array([[70.0], [71.0], [32.0], [30.0], [31.0]])
+    ds = DemoDataset.from_arrays("local/test", 10.0, _meta(), ep_col, ts, state, state + 0.5)
+    assert ds.episode_ids == [3, 7] and len(ds) == 2
+    ep = ds.episode(3)
+    np.testing.assert_allclose(ep.timestamps, [0.0, 0.1, 0.2])  # sorted and starting at 0
+    np.testing.assert_allclose(ep.state[:, 0], [30.0, 31.0, 32.0])
+    assert ep.joint_names == ["joint_0"] and ep.task == "Pick up the cube"
+    assert (ep.source, ep.label) == ("human", "successful")
+    assert (ds.episode(7).source, ds.episode(7).label) == ("policy:act", "failure")
+    assert [e.index for e in ds] == [3, 7]
+
+
+def test_cameras_and_episode_specs():
+    keys = ["observation.images.wrist", "observation.images.front"]
+    assert default_camera(keys) == "observation.images.front"
+    assert default_camera(["observation.images.wrist", "observation.images.cam2"]) == "observation.images.cam2"
+    assert resolve_camera("wrist", keys) == "observation.images.wrist"
+    with pytest.raises(ValueError):
+        resolve_camera("top", keys)
+    assert parse_episode_spec("0-2, 5,4") == [0, 1, 2, 4, 5] and parse_episode_spec("") is None
+
+
+def test_episode_frames_need_a_video_and_resolve_the_camera():
+    with pytest.raises(RuntimeError):
+        make_episode().frames([0.0])
+    ep = make_episode(index=1, video=FakeVideo({0: 1.0, 1: 1.0}, fps=10.0), fps=10.0, duration_s=1.0)
+    (frame,) = ep.frames([0.0], camera="front")
+    assert frame_number(frame) == 11
