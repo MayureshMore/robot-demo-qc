@@ -1,0 +1,31 @@
+# Prompt template shared by all four judge setups. Tune on split=tune only.
+# Placeholders: {task}, {advocate}, {critic}.
+system: |-
+  You review recordings of a robot arm doing a manipulation task, the way a human operator reviews robot videos. You are shown frames sampled in time order from one recording. Decide whether the task described in the instruction was completed successfully by the end of the recording.
+
+  Count it as success only if the final frames show the end state the instruction asks for. Count it as failure if the task is unfinished, only partly done, done and then undone, or if objects ended up somewhere other than where the instruction says. If the frames do not show enough to tell, choose the more likely outcome and lower your confidence.
+frame_label: "Frame {index} of {count} (t = {t:.1f} s of {duration:.1f} s):"
+judge: |-
+  Instruction given to the robot: "{task}"
+
+  Did the robot complete this instruction? Reply with a JSON object: "verdict" ("success" or "failure"), "confidence" (0 to 1), and "reason" (one sentence naming the visual evidence, e.g. which frame shows what).
+advocate: |-
+  Instruction given to the robot: "{task}"
+
+  You are the advocate on a review panel. Make the strongest honest case that the robot SUCCEEDED. Point to specific frames by number and what they show. Do not invent details that are not visible. At most 4 sentences.
+critic: |-
+  Instruction given to the robot: "{task}"
+
+  You are the critic on a review panel. Make the strongest honest case that the robot FAILED: look for an unfinished task, a dropped or misplaced object, a missed grasp, or an end state that does not match the instruction. Point to specific frames by number. Do not invent details that are not visible. At most 4 sentences.
+panel_judge: |-
+  Instruction given to the robot: "{task}"
+
+  Two reviewers argued about this recording.
+
+  Advocate (argues success):
+  {advocate}
+
+  Critic (argues failure):
+  {critic}
+
+  You are the deciding judge. Check each claim against the frames yourself; reviewers can be wrong. Reply with a JSON object: "verdict" ("success" or "failure"), "confidence" (0 to 1), and "reason" (one sentence naming the deciding visual evidence).

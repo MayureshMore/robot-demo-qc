@@ -1,0 +1,127 @@
+# Rule-based check thresholds. Code reads this file; no threshold lives in code.
+#
+# Rule: flag a score when it is above its 95th percentile on human demos (the reference set
+# of a profile), but never below the floor. `demo-qc calibrate` computes and writes each
+# profile; edit `percentile`, `floors` or `signal`, then re-run calibrate.
+rule: "flag score > p{percentile} of the profile's human reference demos, raised to the floor"
+percentile: 95
+floors:
+  idle_share: 0.10          # share of frames; a p95 below 10% would flag ordinary pauses
+  idle_max_pause_s: 1.0     # the spec's "pauses > 1 s"
+  regrasps: 0               # extra gripper closes; flag when > threshold
+  length_z: 2.0             # |z| within the task
+  camera_frozen: 0.10       # clean demos have 0 frozen samples, so p95 = 0; keep a margin
+  camera_dark: 0.10
+  joint_limit_share: 0.05
+# How signals are computed (not thresholds).
+signal:
+  idle_speed: 0.03          # joint ranges per second below which a frame is idle
+  smooth_s: 0.25            # velocity smoothing window
+  pause_min_s: 1.0
+  gripper_open_frac: 0.35   # hysteresis, share of the commanded gripper's p5..p95 span
+  gripper_closed_frac: 0.20
+  gripper_min_hold_s: 0.15
+  camera_sample_fps: 2.0    # local videos
+  camera_max_samples: 12    # videos streamed from the Hub
+  camera_max_side: 160
+  frozen_pixel_diff: 0.6    # mean |diff| on 0-255 below which two samples are identical
+  frozen_motion: 0.02       # ...while some joint moved more than this share of its range
+  dark_brightness: 25.0
+  tracking_lag: 1
+  limit_margin_frac: 0.03
+default_profile: svla_so101
+# Written by `demo-qc calibrate`. Do not hand-edit; re-run calibrate.
+profiles:
+  svla_so101:
+    reference:
+      repo_id: lerobot/svla_so101_pickplace
+      revision: v3.0
+      filter: null
+      n_episodes: 50
+      skipped_checks: []
+    percentile: 95.0
+    calibrated_at: '2026-11-29T12:13:14'
+    tool_commit: uncommitted
+    thresholds:
+      idle_share: 0.3493
+      idle_max_pause_s: 1.0
+      jerk: 4.0706
+      regrasps: 0.0
+      length_z: 2.0
+      camera_frozen: 0.1
+      camera_dark: 0.1
+      tracking_err: 3.7436
+      joint_limit_share: 0.2052
+    distribution:
+      idle_share:
+        p50: 0.2352
+        p90: 0.3137
+        p95: 0.3493
+        p99: 0.3677
+        max: 0.3722
+        n: 50
+        floor_applied: false
+      idle_max_pause_s:
+        p50: 0.0
+        p90: 0.0
+        p95: 0.0
+        p99: 1.377
+        max: 2.7
+        n: 50
+        floor_applied: true
+      jerk:
+        p50: 3.9207
+        p90: 4.0343
+        p95: 4.0706
+        p99: 4.1401
+        max: 4.1681
+        n: 50
+        floor_applied: false
+      regrasps:
+        p50: 0.0
+        p90: 0.0
+        p95: 0.0
+        p99: 0.0
+        max: 0.0
+        n: 50
+        floor_applied: false
+      length_z:
+        p50: 0.771
+        p90: 1.6314
+        p95: 1.9823
+        p99: 2.157
+        max: 2.205
+        n: 50
+        floor_applied: true
+      camera_frozen:
+        p50: 0.0
+        p90: 0.0
+        p95: 0.0
+        p99: 0.0
+        max: 0.0
+        n: 50
+        floor_applied: true
+      camera_dark:
+        p50: 0.0
+        p90: 0.0
+        p95: 0.0
+        p99: 0.0
+        max: 0.0
+        n: 50
+        floor_applied: true
+      tracking_err:
+        p50: 3.1705
+        p90: 3.645
+        p95: 3.7436
+        p99: 3.8594
+        max: 3.93
+        n: 50
+        floor_applied: false
+      joint_limit_share:
+        p50: 0.0
+        p90: 0.1736
+        p95: 0.2052
+        p99: 0.2421
+        max: 0.248
+        n: 50
+        floor_applied: false

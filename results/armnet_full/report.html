@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo QC Report</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f6f5f2; --surface-1: #fcfcfb; --border: #e3e1db;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #77756f;
+  --series-1: #2a78d6; --grid: #ebe9e4; --hover: rgba(42,120,214,.08);
+  --critical: #d03b3b; --critical-bg: #fbeaea; --good: #0a7d0a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-0: #121211; --surface-1: #1a1a19; --border: #2f2f2c;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9a998f;
+    --series-1: #3987e5; --grid: #2a2a27; --hover: rgba(57,135,229,.14);
+    --critical: #e66767; --critical-bg: #3a2020; --good: #0ca30c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #121211; --surface-1: #1a1a19; --border: #2f2f2c;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9a998f;
+  --series-1: #3987e5; --grid: #2a2a27; --hover: rgba(57,135,229,.14);
+  --critical: #e66767; --critical-bg: #3a2020; --good: #0ca30c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 18px; margin: 40px 0 12px; }
+.sub { color: var(--text-secondary); margin: 0; }
+.meta { color: var(--text-muted); font-size: 13px; margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 24px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .v { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .k { color: var(--text-secondary); font-size: 13px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+.card h3 { margin: 0 0 8px; font-size: 14px; color: var(--text-secondary); font-weight: 600; }
+svg.chart { width: 100%; height: auto; display: block; }
+svg .bar { fill: var(--series-1); }
+svg .hit { fill: transparent; }
+svg g:hover .hit { fill: var(--hover); }
+svg .baseline { stroke: var(--text-muted); stroke-width: 1; }
+svg .grid { stroke: var(--grid); stroke-width: 1; }
+svg text { fill: var(--text-primary); font-size: 13px; }
+svg .tick, svg .muted { fill: var(--text-muted); font-size: 12px; }
+svg .value-label { font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; background: var(--surface-1); }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; white-space: nowrap; }
+td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.chip { display: inline-block; padding: 1px 8px; margin: 1px 2px 1px 0; border-radius: 999px; font-size: 12px;
+  background: var(--critical-bg); color: var(--text-primary); border: 1px solid var(--critical); white-space: nowrap; }
+.chip::before { content: "\25B2 "; color: var(--critical); font-size: 9px; }
+.ok { color: var(--good); }
+.ep { margin-bottom: 14px; }
+.ep-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; margin-bottom: 8px; }
+.ep-head b { font-size: 15px; }
+.ep ul { margin: 4px 0 10px 18px; padding: 0; color: var(--text-secondary); }
+.strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.strip figure { margin: 0; flex: 0 0 auto; }
+.strip img { height: 96px; border-radius: 6px; display: block; border: 1px solid var(--border); }
+.strip figcaption { font-size: 11px; color: var(--text-muted); text-align: center; }
+.note { color: var(--text-muted); font-size: 13px; }
+code { font-size: 12.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Demo quality report</h1>
+  <p class="sub"><code>armnet/armnetbench_v01_lerobot_so101</code> · so-101 · 2499 episodes · 20 fps · cameras: front, top, wrist</p>
+  <p class="meta">Scanned 2026-11-29 11:40 with demo-qc 0.1.0 · skipped checks: camera</p>
+
+  <section class="tiles">
+    <div class="tile"><div class="v">2499</div><div class="k">episodes scanned</div></div>
+    <div class="tile"><div class="v">1673 <span style="font-size:15px;color:var(--text-secondary)">(67%)</span></div><div class="k">episodes with at least one flag</div></div>
+    <div class="tile"><div class="v">72.0</div><div class="k">median QC score (100 = clean)</div></div>
+    <div class="tile"><div class="v" style="font-size:20px;padding-top:6px">Re-grasps</div><div class="k">most common flag</div></div>
+  </section>
+
+  <h2>Summary</h2>
+  <div class="grid2">
+    <div class="card"><h3>Episodes flagged per check</h3><svg class="chart" viewBox="0 0 460 184" role="img" aria-label="Episodes flagged per check"><g class="bar-row"><title>Idle time: 214 of 2499 episodes (8.6%)</title><rect class="hit" x="0" y="0.0" width="460" height="30"/><text class="axis-label" x="120" y="15.0" dy="0.35em" text-anchor="end">Idle time</text><line class="baseline" x1="132" x2="132" y1="4" y2="26"/><path class="bar" d="M132,4 H162.85342019543975 Q166.85342019543975,4 166.85342019543975,8 V22 Q166.85342019543975,26 162.85342019543975,26 H132 Z"/><text class="value-label" x="174.85342019543975" y="15.0" dy="0.35em">214 <tspan class="muted">(9%)</tspan></text></g><g class="bar-row"><title>Jerkiness: 137 of 2499 episodes (5.5%)</title><rect class="hit" x="0" y="30.0" width="460" height="30"/><text class="axis-label" x="120" y="45.0" dy="0.35em" text-anchor="end">Jerkiness</text><line class="baseline" x1="132" x2="132" y1="34" y2="56"/><path class="bar" d="M132,34 H150.31270358306188 Q154.31270358306188,34 154.31270358306188,38 V52 Q154.31270358306188,56 150.31270358306188,56 H132 Z"/><text class="value-label" x="162.31270358306188" y="45.0" dy="0.35em">137 <tspan class="muted">(5%)</tspan></text></g><g class="bar-row"><title>Re-grasps: 1535 of 2499 episodes (61.4%)</title><rect class="hit" x="0" y="60.0" width="460" height="30"/><text class="axis-label" x="120" y="75.0" dy="0.35em" text-anchor="end">Re-grasps</text><line class="baseline" x1="132" x2="132" y1="64" y2="86"/><path class="bar" d="M132,64 H378.0 Q382.0,64 382.0,68 V82 Q382.0,86 378.0,86 H132 Z"/><text class="value-label" x="390.0" y="75.0" dy="0.35em">1535 <tspan class="muted">(61%)</tspan></text></g><g class="bar-row"><title>Length outlier: 1040 of 2499 episodes (41.6%)</title><rect class="hit" x="0" y="90.0" width="460" height="30"/><text class="axis-label" x="120" y="105.0" dy="0.35em" text-anchor="end">Length outlier</text><line class="baseline" x1="132" x2="132" y1="94" y2="116"/><path class="bar" d="M132,94 H297.3811074918567 Q301.3811074918567,94 301.3811074918567,98 V112 Q301.3811074918567,116 297.3811074918567,116 H132 Z"/><text class="value-label" x="309.3811074918567" y="105.0" dy="0.35em">1040 <tspan class="muted">(42%)</tspan></text></g><g class="bar-row"><title>Tracking error: 31 of 2499 episodes (1.2%)</title><rect class="hit" x="0" y="120.0" width="460" height="30"/><text class="axis-label" x="120" y="135.0" dy="0.35em" text-anchor="end">Tracking error</text><line class="baseline" x1="132" x2="132" y1="124" y2="146"/><path class="bar" d="M132,124 H134.52442996742673 Q137.04885993485343,124 137.04885993485343,126.52442996742671 V143.4755700325733 Q137.04885993485343,146 134.52442996742673,146 H132 Z"/><text class="value-label" x="145.04885993485343" y="135.0" dy="0.35em">31 <tspan class="muted">(1%)</tspan></text></g><g class="bar-row"><title>Joint limits: 83 of 2499 episodes (3.3%)</title><rect class="hit" x="0" y="150.0" width="460" height="30"/><text class="axis-label" x="120" y="165.0" dy="0.35em" text-anchor="end">Joint limits</text><line class="baseline" x1="132" x2="132" y1="154" y2="176"/><path class="bar" d="M132,154 H141.51791530944627 Q145.51791530944627,154 145.51791530944627,158 V172 Q145.51791530944627,176 141.51791530944627,176 H132 Z"/><text class="value-label" x="153.51791530944627" y="165.0" dy="0.35em">83 <tspan class="muted">(3%)</tspan></text></g></svg></div>
+    <div class="card"><h3>QC score distribution</h3><svg class="chart" viewBox="0 0 460 236" role="img" aria-label="QC score distribution"><line class="grid" x1="40" x2="448" y1="202.0" y2="202.0"/><text class="tick" x="32" y="202.0" dy="0.35em" text-anchor="end">0</text><line class="grid" x1="40" x2="448" y1="106.0" y2="106.0"/><text class="tick" x="32" y="106.0" dy="0.35em" text-anchor="end">200</text><line class="grid" x1="40" x2="448" y1="10.0" y2="10.0"/><text class="tick" x="32" y="10.0" dy="0.35em" text-anchor="end">400</text><g class="bar-col"><title>QC score 0-5: 0 episode(s)</title><rect class="hit" x="40.0" y="10" width="20.4" height="192"/></g><g class="bar-col"><title>QC score 5-10: 0 episode(s)</title><rect class="hit" x="60.4" y="10" width="20.4" height="192"/></g><g class="bar-col"><title>QC score 10-15: 0 episode(s)</title><rect class="hit" x="80.8" y="10" width="20.4" height="192"/></g><g class="bar-col"><title>QC score 15-20: 0 episode(s)</title><rect class="hit" x="101.19999999999999" y="10" width="20.4" height="192"/></g><g class="bar-col"><title>QC score 20-25: 0 episode(s)</title><rect class="hit" x="121.6" y="10" width="20.4" height="192"/></g><g class="bar-col"><title>QC score 25-30: 0 episode(s)</title><rect class="hit" x="142.0" y="10" width="20.4" height="192"/></g><g class="bar-col"><title>QC score 30-35: 0 episode(s)</title><rect class="hit" x="162.39999999999998" y="10" width="20.4" height="192"/></g><g class="bar-col"><title>QC score 35-40: 2 episode(s)</title><rect class="hit" x="182.79999999999998" y="10" width="20.4" height="192"/><path class="bar" d="M183.79999999999998,202.0 V202.0 Q183.79999999999998,201.04 184.76,201.04 H201.23999999999998 Q202.2,201.04 202.2,202.0 V202.0 Z"/></g><g class="bar-col"><title>QC score 40-45: 18 episode(s)</title><rect class="hit" x="203.2" y="10" width="20.4" height="192"/><path class="bar" d="M204.2,202.0 V197.36 Q204.2,193.36 208.2,193.36 H218.6 Q222.6,193.36 222.6,197.36 V202.0 Z"/></g><g class="bar-col"><title>QC score 45-50: 41 episode(s)</title><rect class="hit" x="223.6" y="10" width="20.4" height="192"/><path class="bar" d="M224.6,202.0 V186.32 Q224.6,182.32 228.6,182.32 H239.0 Q243.0,182.32 243.0,186.32 V202.0 Z"/></g><g class="bar-col"><title>QC score 50-55: 150 episode(s)</title><rect class="hit" x="244.0" y="10" width="20.4" height="192"/><path class="bar" d="M245.0,202.0 V134.0 Q245.0,130.0 249.0,130.0 H259.4 Q263.4,130.0 263.4,134.0 V202.0 Z"/></g><g class="bar-col"><title>QC score 55-60: 313 episode(s)</title><rect class="hit" x="264.4" y="10" width="20.4" height="192"/><path class="bar" d="M265.4,202.0 V55.75999999999999 Q265.4,51.75999999999999 269.4,51.75999999999999 H279.79999999999995 Q283.79999999999995,51.75999999999999 283.79999999999995,55.75999999999999 V202.0 Z"/></g><g class="bar-col"><title>QC score 60-65: 320 episode(s)</title><rect class="hit" x="284.79999999999995" y="10" width="20.4" height="192"/><path class="bar" d="M285.79999999999995,202.0 V52.400000000000006 Q285.79999999999995,48.400000000000006 289.79999999999995,48.400000000000006 H300.19999999999993 Q304.19999999999993,48.400000000000006 304.19999999999993,52.400000000000006 V202.0 Z"/></g><g class="bar-col"><title>QC score 65-70: 276 episode(s)</title><rect class="hit" x="305.2" y="10" width="20.4" height="192"/><path class="bar" d="M306.2,202.0 V73.52000000000001 Q306.2,69.52000000000001 310.2,69.52000000000001 H320.59999999999997 Q324.59999999999997,69.52000000000001 324.59999999999997,73.52000000000001 V202.0 Z"/></g><g class="bar-col"><title>QC score 70-75: 254 episode(s)</title><rect class="hit" x="325.59999999999997" y="10" width="20.4" height="192"/><path class="bar" d="M326.59999999999997,202.0 V84.08 Q326.59999999999997,80.08 330.59999999999997,80.08 H340.99999999999994 Q344.99999999999994,80.08 344.99999999999994,84.08 V202.0 Z"/></g><g class="bar-col"><title>QC score 75-80: 170 episode(s)</title><rect class="hit" x="346.0" y="10" width="20.4" height="192"/><path class="bar" d="M347.0,202.0 V124.4 Q347.0,120.4 351.0,120.4 H361.4 Q365.4,120.4 365.4,124.4 V202.0 Z"/></g><g class="bar-col"><title>QC score 80-85: 229 episode(s)</title><rect class="hit" x="366.4" y="10" width="20.4" height="192"/><path class="bar" d="M367.4,202.0 V96.08 Q367.4,92.08 371.4,92.08 H381.79999999999995 Q385.79999999999995,92.08 385.79999999999995,96.08 V202.0 Z"/></g><g class="bar-col"><title>QC score 85-90: 328 episode(s)</title><rect class="hit" x="386.79999999999995" y="10" width="20.4" height="192"/><path class="bar" d="M387.79999999999995,202.0 V48.56 Q387.79999999999995,44.56 391.79999999999995,44.56 H402.19999999999993 Q406.19999999999993,44.56 406.19999999999993,48.56 V202.0 Z"/></g><g class="bar-col"><title>QC score 90-95: 372 episode(s)</title><rect class="hit" x="407.2" y="10" width="20.4" height="192"/><path class="bar" d="M408.2,202.0 V27.439999999999998 Q408.2,23.439999999999998 412.2,23.439999999999998 H422.59999999999997 Q426.59999999999997,23.439999999999998 426.59999999999997,27.439999999999998 V202.0 Z"/></g><g class="bar-col"><title>QC score 95-100: 26 episode(s)</title><rect class="hit" x="427.59999999999997" y="10" width="20.4" height="192"/><path class="bar" d="M428.59999999999997,202.0 V193.52 Q428.59999999999997,189.52 432.59999999999997,189.52 H442.99999999999994 Q446.99999999999994,189.52 446.99999999999994,193.52 V202.0 Z"/></g><line class="baseline" x1="40" x2="448" y1="202" y2="202"/><text class="tick" x="40.0" y="220" text-anchor="middle">0</text><text class="tick" x="121.6" y="220" text-anchor="middle">20</text><text class="tick" x="203.2" y="220" text-anchor="middle">40</text><text class="tick" x="284.8" y="220" text-anchor="middle">60</text><text class="tick" x="366.4" y="220" text-anchor="middle">80</text><text class="tick" x="448.0" y="220" text-anchor="middle">100</text><text class="tick" x="244.0" y="234" text-anchor="middle">QC score (100 = clean)</text></svg></div>
+  </div>
+  
+  <h2>Flags vs. dataset success labels</h2>
+  <p class="note">This dataset ships per-episode success labels, so the table shows how often each check fires on successful and on failed episodes.</p>
+  <div class="table-wrap"><table><thead><tr><th>Episodes</th><th>Idle time</th><th>Jerkiness</th><th>Re-grasps</th><th>Length outlier</th><th>Tracking error</th><th>Joint limits</th><th>Any flag</th></tr></thead><tbody><tr><td>Successful <span class='note'>(n=915)</span></td><td class="num">0%</td><td class="num">3%</td><td class="num">24%</td><td class="num">10%</td><td class="num">1%</td><td class="num">2%</td><td class='num'>28%</td></tr><tr><td>Failed or suboptimal <span class='note'>(n=1584)</span></td><td class="num">13%</td><td class="num">7%</td><td class="num">83%</td><td class="num">60%</td><td class="num">1%</td><td class="num">4%</td><td class='num'>89%</td></tr></tbody></table></div>
+  
+
+  <h2>Worst 10 episodes</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Episode</th><th>QC</th><th>Flags</th><th>Idle</th><th>Pause</th><th>Extra closes</th><th>Length z</th><th>Tracking</th><th>Near limit</th><th>Label</th></tr></thead>
+    <tbody>
+    
+      <tr><td class="num">1</td><td class="num"><a href="#ep2101">2101</a></td>
+        <td class="num">39.4</td>
+        <td><span class="chip">Idle time</span><span class="chip">Re-grasps</span><span class="chip">Length outlier</span><span class="chip">Joint limits</span></td>
+        <td class="num">29%</td><td class="num">6.5 s</td><td class="num">12</td>
+        <td class="num">+3.4</td><td class="num">0.9%</td><td class="num">27%</td>
+        <td>failure (pi0)</td></tr>
+    
+      <tr><td class="num">2</td><td class="num"><a href="#ep2104">2104</a></td>
+        <td class="num">39.6</td>
+        <td><span class="chip">Idle time</span><span class="chip">Re-grasps</span><span class="chip">Length outlier</span><span class="chip">Joint limits</span></td>
+        <td class="num">49%</td><td class="num">5.3 s</td><td class="num">9</td>
+        <td class="num">+3.5</td><td class="num">0.8%</td><td class="num">36%</td>
+        <td>failure (pi0)</td></tr>
+    
+      <tr><td class="num">3</td><td class="num"><a href="#ep1291">1291</a></td>
+        <td class="num">41.5</td>
+        <td><span class="chip">Jerkiness</span><span class="chip">Re-grasps</span><span class="chip">Length outlier</span><span class="chip">Tracking error</span></td>
+        <td class="num">0%</td><td class="num">0.0 s</td><td class="num">5</td>
+        <td class="num">+7.1</td><td class="num">3.1%</td><td class="num">1%</td>
+        <td>failure (act)</td></tr>
+    
+      <tr><td class="num">4</td><td class="num"><a href="#ep1774">1774</a></td>
+        <td class="num">41.5</td>
+        <td><span class="chip">Re-grasps</span><span class="chip">Length outlier</span><span class="chip">Joint limits</span></td>
+        <td class="num">8%</td><td class="num">0.0 s</td><td class="num">8</td>
+        <td class="num">+6.0</td><td class="num">1.6%</td><td class="num">32%</td>
+        <td>failure (grootn1.7)</td></tr>
+    
+      <tr><td class="num">5</td><td class="num"><a href="#ep1752">1752</a></td>
+        <td class="num">41.7</td>
+        <td><span class="chip">Re-grasps</span><span class="chip">Length outlier</span><span class="chip">Joint limits</span></td>
+        <td class="num">12%</td><td class="num">0.0 s</td><td class="num">12</td>
+        <td class="num">+5.1</td><td class="num">1.5%</td><td class="num">57%</td>
+        <td>failure (grootn1.7)</td></tr>
+    
+      <tr><td class="num">6</td><td class="num"><a href="#ep1761">1761</a></td>
+        <td class="num">42.1</td>
+        <td><span class="chip">Re-grasps</span><span class="chip">Length outlier</span><span class="chip">Joint limits</span></td>
+        <td class="num">6%</td><td class="num">0.0 s</td><td class="num">8</td>
+        <td class="num">+5.1</td><td class="num">1.8%</td><td class="num">52%</td>
+        <td>failure (grootn1.7)</td></tr>
+    
+      <tr><td class="num">7</td><td class="num"><a href="#ep1288">1288</a></td>
+        <td class="num">42.5</td>
+        <td><span class="chip">Jerkiness</span><span class="chip">Re-grasps</span><span class="chip">Length outlier</span><span class="chip">Tracking error</span></td>
+        <td class="num">0%</td><td class="num">0.0 s</td><td class="num">4</td>
+        <td class="num">+6.8</td><td class="num">3.0%</td><td class="num">1%</td>
+        <td>failure (act)</td></tr>
+    
+      <tr><td class="num">8</td><td class="num"><a href="#ep1297">1297</a></td>
+        <td class="num">42.5</td>
+        <td><span class="chip">Jerkiness</span><span class="chip">Re-grasps</span><span class="chip">Length outlier</span><span class="chip">Tracking error</span></td>
+        <td class="num">1%</td><td class="num">0.0 s</td><td class="num">7</td>
+        <td class="num">+6.9</td><td class="num">3.0%</td><td class="num">1%</td>
+        <td>failure (act)</td></tr>
+    
+      <tr><td class="num">9</td><td class="num"><a href="#ep1283">1283</a></td>
+        <td class="num">42.9</td>
+        <td><span class="chip">Jerkiness</span><span class="chip">Re-grasps</span><span class="chip">Length outlier</span><span class="chip">Tracking error</span></td>
+        <td class="num">0%</td><td class="num">0.0 s</td><td class="num">7</td>
+        <td class="num">+6.9</td><td class="num">2.9%</td><td class="num">1%</td>
+        <td>failure (act)</td></tr>
+    
+      <tr><td class="num">10</td><td class="num"><a href="#ep1640">1640</a></td>
+        <td class="num">43.2</td>
+        <td><span class="chip">Jerkiness</span><span class="chip">Re-grasps</span><span class="chip">Length outlier</span><span class="chip">Tracking error</span></td>
+        <td class="num">0%</td><td class="num">0.0 s</td><td class="num">24</td>
+        <td class="num">+20.7</td><td class="num">3.0%</td><td class="num">0%</td>
+        <td>failure (act)</td></tr>
+    
+    </tbody></table></div>
+
+  <h2>Flagged episodes</h2>
+  
+  <p class="note">Showing the 40 lowest-scoring of 1673 flagged episodes; the CSV lists all of them.</p>
+  
+    <div class="card ep" id="ep2101">
+      <div class="ep-head"><b>Episode 2101</b><span class="note">QC 39.4 · 57.2 s · label: failure (pi0) · Push the Displayport cable into the cable holder on the white block</span></div>
+      <ul><li>Idle 29% of the time; longest pause 6.5 s</li><li>12 extra gripper close(s): 14 in total</li><li>Unusually long: 1145 frames (z = +3.4)</li><li>Near a joint limit 27% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep2104">
+      <div class="ep-head"><b>Episode 2104</b><span class="note">QC 39.6 · 57.4 s · label: failure (pi0) · Push the Displayport cable into the cable holder on the white block</span></div>
+      <ul><li>Idle 49% of the time; longest pause 5.3 s</li><li>9 extra gripper close(s): 11 in total</li><li>Unusually long: 1148 frames (z = +3.5)</li><li>Near a joint limit 36% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1291">
+      <div class="ep-head"><b>Episode 1291</b><span class="note">QC 41.5 · 24.9 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.87)</li><li>5 extra gripper close(s): 7 in total</li><li>Unusually long: 498 frames (z = +7.1)</li><li>Tracking error 3.1% of range (worst: elbow_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1774">
+      <div class="ep-head"><b>Episode 1774</b><span class="note">QC 41.5 · 19.1 s · label: failure (grootn1.7) · Put the eye drops into the basket</span></div>
+      <ul><li>8 extra gripper close(s): 10 in total</li><li>Unusually long: 383 frames (z = +6.0)</li><li>Near a joint limit 32% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1752">
+      <div class="ep-head"><b>Episode 1752</b><span class="note">QC 41.7 · 17.6 s · label: failure (grootn1.7) · Put the eye drops into the basket</span></div>
+      <ul><li>12 extra gripper close(s): 14 in total</li><li>Unusually long: 353 frames (z = +5.1)</li><li>Near a joint limit 57% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1761">
+      <div class="ep-head"><b>Episode 1761</b><span class="note">QC 42.1 · 17.6 s · label: failure (grootn1.7) · Put the eye drops into the basket</span></div>
+      <ul><li>8 extra gripper close(s): 10 in total</li><li>Unusually long: 353 frames (z = +5.1)</li><li>Near a joint limit 52% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1288">
+      <div class="ep-head"><b>Episode 1288</b><span class="note">QC 42.5 · 24.4 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.85)</li><li>4 extra gripper close(s): 6 in total</li><li>Unusually long: 487 frames (z = +6.8)</li><li>Tracking error 3.0% of range (worst: elbow_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1297">
+      <div class="ep-head"><b>Episode 1297</b><span class="note">QC 42.5 · 24.6 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.85)</li><li>7 extra gripper close(s): 9 in total</li><li>Unusually long: 493 frames (z = +6.9)</li><li>Tracking error 3.0% of range (worst: elbow_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1283">
+      <div class="ep-head"><b>Episode 1283</b><span class="note">QC 42.9 · 24.6 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.86)</li><li>7 extra gripper close(s): 9 in total</li><li>Unusually long: 492 frames (z = +6.9)</li><li>Tracking error 2.9% of range (worst: elbow_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1640">
+      <div class="ep-head"><b>Episode 1640</b><span class="note">QC 43.2 · 44.0 s · label: failure (act) · Put the eye drops into the basket</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.83)</li><li>24 extra gripper close(s): 26 in total</li><li>Unusually long: 880 frames (z = +20.7)</li><li>Tracking error 3.0% of range (worst: shoulder_pan.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1306">
+      <div class="ep-head"><b>Episode 1306</b><span class="note">QC 43.7 · 24.7 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.82)</li><li>6 extra gripper close(s): 8 in total</li><li>Unusually long: 494 frames (z = +7.0)</li><li>Tracking error 2.9% of range (worst: elbow_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1302">
+      <div class="ep-head"><b>Episode 1302</b><span class="note">QC 43.8 · 24.8 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.81)</li><li>7 extra gripper close(s): 9 in total</li><li>Unusually long: 495 frames (z = +7.0)</li><li>Tracking error 2.8% of range (worst: shoulder_lift.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep2123">
+      <div class="ep-head"><b>Episode 2123</b><span class="note">QC 44.0 · 58.2 s · label: failure (pi0) · Push the Displayport cable into the cable holder on the white block</span></div>
+      <ul><li>Idle 42% of the time; longest pause 3.6 s</li><li>2 extra gripper close(s): 4 in total</li><li>Unusually long: 1165 frames (z = +3.6)</li><li>Near a joint limit 43% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1282">
+      <div class="ep-head"><b>Episode 1282</b><span class="note">QC 44.1 · 24.8 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.77)</li><li>7 extra gripper close(s): 9 in total</li><li>Unusually long: 495 frames (z = +7.0)</li><li>Tracking error 2.9% of range (worst: shoulder_lift.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep2125">
+      <div class="ep-head"><b>Episode 2125</b><span class="note">QC 44.3 · 58.3 s · label: failure (pi0) · Push the Displayport cable into the cable holder on the white block</span></div>
+      <ul><li>Idle 42% of the time; longest pause 3.5 s</li><li>2 extra gripper close(s): 4 in total</li><li>Unusually long: 1166 frames (z = +3.6)</li><li>Near a joint limit 38% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1308">
+      <div class="ep-head"><b>Episode 1308</b><span class="note">QC 44.5 · 24.8 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.81)</li><li>7 extra gripper close(s): 9 in total</li><li>Unusually long: 496 frames (z = +7.0)</li><li>Tracking error 2.8% of range (worst: elbow_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1309">
+      <div class="ep-head"><b>Episode 1309</b><span class="note">QC 44.6 · 23.1 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.75)</li><li>8 extra gripper close(s): 10 in total</li><li>Unusually long: 463 frames (z = +6.2)</li><li>Tracking error 2.9% of range (worst: shoulder_lift.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1286">
+      <div class="ep-head"><b>Episode 1286</b><span class="note">QC 44.7 · 24.9 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.86)</li><li>3 extra gripper close(s): 5 in total</li><li>Unusually long: 497 frames (z = +7.0)</li><li>Tracking error 2.7% of range (worst: elbow_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1284">
+      <div class="ep-head"><b>Episode 1284</b><span class="note">QC 44.9 · 24.9 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.83)</li><li>7 extra gripper close(s): 9 in total</li><li>Unusually long: 498 frames (z = +7.1)</li><li>Tracking error 2.7% of range (worst: elbow_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep2112">
+      <div class="ep-head"><b>Episode 2112</b><span class="note">QC 44.9 · 58.3 s · label: failure (pi0) · Push the Displayport cable into the cable holder on the white block</span></div>
+      <ul><li>Idle 41% of the time; longest pause 3.4 s</li><li>7 extra gripper close(s): 9 in total</li><li>Unusually long: 1166 frames (z = +3.6)</li><li>Near a joint limit 66% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1703">
+      <div class="ep-head"><b>Episode 1703</b><span class="note">QC 45.1 · 22.1 s · label: failure (molmoact2) · Put the eye drops into the basket</span></div>
+      <ul><li>Idle 61% of the time; longest pause 5.6 s</li><li>2 extra gripper close(s): 4 in total</li><li>Unusually long: 443 frames (z = +7.7)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1646">
+      <div class="ep-head"><b>Episode 1646</b><span class="note">QC 45.5 · 43.9 s · label: failure (act) · Put the eye drops into the basket</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.74)</li><li>15 extra gripper close(s): 17 in total</li><li>Unusually long: 878 frames (z = +20.6)</li><li>Tracking error 2.8% of range (worst: shoulder_pan.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1650">
+      <div class="ep-head"><b>Episode 1650</b><span class="note">QC 45.5 · 44.4 s · label: failure (act) · Put the eye drops into the basket</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.66)</li><li>14 extra gripper close(s): 16 in total</li><li>Unusually long: 887 frames (z = +20.9)</li><li>Tracking error 2.9% of range (worst: shoulder_pan.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1745">
+      <div class="ep-head"><b>Episode 1745</b><span class="note">QC 45.7 · 22.4 s · label: failure (molmoact2) · Put the eye drops into the basket</span></div>
+      <ul><li>Idle 19% of the time; longest pause 3.9 s</li><li>2 extra gripper close(s): 4 in total</li><li>Unusually long: 448 frames (z = +7.9)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1777">
+      <div class="ep-head"><b>Episode 1777</b><span class="note">QC 45.9 · 18.8 s · label: failure (grootn1.7) · Put the eye drops into the basket</span></div>
+      <ul><li>6 extra gripper close(s): 8 in total</li><li>Unusually long: 375 frames (z = +5.7)</li><li>Near a joint limit 24% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1305">
+      <div class="ep-head"><b>Episode 1305</b><span class="note">QC 46.4 · 24.7 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.73)</li><li>9 extra gripper close(s): 11 in total</li><li>Unusually long: 494 frames (z = +7.0)</li><li>Tracking error 2.7% of range (worst: shoulder_lift.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1333">
+      <div class="ep-head"><b>Episode 1333</b><span class="note">QC 46.4 · 24.5 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.85)</li><li>7 extra gripper close(s): 9 in total</li><li>Unusually long: 490 frames (z = +6.9)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1802">
+      <div class="ep-head"><b>Episode 1802</b><span class="note">QC 46.6 · 24.2 s · label: failure (pi0) · Put the eye drops into the basket</span></div>
+      <ul><li>4 extra gripper close(s): 6 in total</li><li>Unusually long: 484 frames (z = +8.9)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep2115">
+      <div class="ep-head"><b>Episode 2115</b><span class="note">QC 46.9 · 58.3 s · label: failure (pi0) · Push the Displayport cable into the cable holder on the white block</span></div>
+      <ul><li>8 extra gripper close(s): 10 in total</li><li>Unusually long: 1166 frames (z = +3.6)</li><li>Near a joint limit 55% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep2099">
+      <div class="ep-head"><b>Episode 2099</b><span class="note">QC 47.1 · 57.8 s · label: failure (pi0) · Push the Displayport cable into the cable holder on the white block</span></div>
+      <ul><li>11 extra gripper close(s): 13 in total</li><li>Unusually long: 1156 frames (z = +3.5)</li><li>Near a joint limit 52% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1648">
+      <div class="ep-head"><b>Episode 1648</b><span class="note">QC 47.2 · 44.9 s · label: failure (act) · Put the eye drops into the basket</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.62)</li><li>17 extra gripper close(s): 19 in total</li><li>Unusually long: 898 frames (z = +21.2)</li><li>Tracking error 2.7% of range (worst: shoulder_pan.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1300">
+      <div class="ep-head"><b>Episode 1300</b><span class="note">QC 47.4 · 24.9 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.67)</li><li>5 extra gripper close(s): 7 in total</li><li>Unusually long: 499 frames (z = +7.1)</li><li>Tracking error 2.6% of range (worst: elbow_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1644">
+      <div class="ep-head"><b>Episode 1644</b><span class="note">QC 47.5 · 44.6 s · label: failure (act) · Put the eye drops into the basket</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.70)</li><li>19 extra gripper close(s): 21 in total</li><li>Unusually long: 892 frames (z = +21.1)</li><li>Tracking error 2.6% of range (worst: elbow_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1482">
+      <div class="ep-head"><b>Episode 1482</b><span class="note">QC 47.5 · 18.1 s · label: failure (grootn1.7) · Put the eye drops on the shelf</span></div>
+      <ul><li>5 extra gripper close(s): 7 in total</li><li>Unusually long: 362 frames (z = +3.6)</li><li>Near a joint limit 31% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep2373">
+      <div class="ep-head"><b>Episode 2373</b><span class="note">QC 47.6 · 18.4 s · label: failure (grootn1.7) · Remove the power cable from cable holder</span></div>
+      <ul><li>2 extra gripper close(s): 4 in total</li><li>Unusually long: 369 frames (z = +4.1)</li><li>Near a joint limit 38% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1280">
+      <div class="ep-head"><b>Episode 1280</b><span class="note">QC 47.7 · 24.4 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.74)</li><li>5 extra gripper close(s): 7 in total</li><li>Unusually long: 487 frames (z = +6.8)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1293">
+      <div class="ep-head"><b>Episode 1293</b><span class="note">QC 47.7 · 24.8 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.76)</li><li>4 extra gripper close(s): 6 in total</li><li>Unusually long: 496 frames (z = +7.0)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1301">
+      <div class="ep-head"><b>Episode 1301</b><span class="note">QC 47.8 · 22.5 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.76)</li><li>5 extra gripper close(s): 7 in total</li><li>Unusually long: 450 frames (z = +5.8)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep2110">
+      <div class="ep-head"><b>Episode 2110</b><span class="note">QC 47.8 · 58.1 s · label: failure (pi0) · Push the Displayport cable into the cable holder on the white block</span></div>
+      <ul><li>8 extra gripper close(s): 10 in total</li><li>Unusually long: 1162 frames (z = +3.5)</li><li>Near a joint limit 67% of moving frames (wrist_flex.pos)</li></ul>
+      
+    </div>
+  
+    <div class="card ep" id="ep1294">
+      <div class="ep-head"><b>Episode 1294</b><span class="note">QC 47.9 · 24.6 s · label: failure (act) · Put the eye drops on the shelf</span></div>
+      <ul><li>Jerky motion (log10 MSJ 3.74)</li><li>2 extra gripper close(s): 4 in total</li><li>Unusually long: 493 frames (z = +6.9)</li></ul>
+      
+    </div>
+  
+
+  <h2>How each check works</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Check</th><th>How it is computed</th><th>Flag when</th><th>What it catches</th></tr></thead>
+    <tbody><tr><td><b>Idle time</b></td><td>Share of frames where no arm joint moves faster than 3% of its range per second; pauses = idle runs of 1 s or more inside the motion.</td><td>idle share &gt; 45% or a pause &gt; 3 s</td><td>Hesitation, operator distraction</td></tr><tr><td><b>Jerkiness</b></td><td>log10 mean squared jerk (3rd derivative) of range-normalized arm joint positions during the motion.</td><td>robust z-score &gt; 3 vs. the dataset median</td><td>Shaky, uneven demos</td></tr><tr><td><b>Re-grasps</b></td><td>Open-to-closed transitions of the commanded gripper (hysteresis, flickers under 0.15 s ignored), minus the most common count for the task.</td><td>more than 0 extra close(s)</td><td>Failed or repeated grasps</td></tr><tr><td><b>Length outlier</b></td><td>z-score of episode length among episodes of the same task.</td><td>|z| &gt; 2.5</td><td>Episodes far too short or long</td></tr><tr><td><b>Frozen/dark camera</b></td><td>Sampled frames per camera: mean pixel change between samples while the arm moved, and mean brightness.</td><td>frozen &gt; 20% of moving samples or dark (&lt; 25/255) &gt; 20% of samples</td><td>Camera dropouts, lighting problems</td></tr><tr><td><b>Tracking error</b></td><td>Mean |action[t] - state[t+1]| over arm joints, as % of each joint&#39;s range.</td><td>robust z-score &gt; 3 or mean &gt; 10% of range</td><td>Calibration or motor problems</td></tr><tr><td><b>Joint limits</b></td><td>Share of moving frames with an arm joint within 3% of its range from a limit (not counting the stop the arm rests on).</td><td>&gt; 15% of moving frames</td><td>Unsafe or strained poses</td></tr></tbody>
+  </table></div>
+  <p class="note">Dataset reference: jerk median 2.76 (MAD 0.170), tracking median 1.46% (MAD 0.24), typical gripper closes per task 2, gripper closed/open levels 6.4/10.7. Per-episode numbers for every check are in the CSV next to this report.</p>
+</main>
+</body>
+</html>

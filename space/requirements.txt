@@ -1,0 +1,8 @@
+gradio>=5
+numpy
+pandas
+pyarrow
+pillow
+jinja2
+av
+huggingface_hub

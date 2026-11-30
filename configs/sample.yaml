@@ -1,0 +1,10 @@
+# Fixed evaluation sample. Edit `definition`, then run `demo-qc sample` once.
+definition:
+  dataset: armnet/armnetbench_v01_lerobot_so101
+  revision: 1db69c82b589c7172ee31a6b8f7ef58d1fc2c663   # main as of 2026-11-29, pinned
+  seed: 0
+  per_task:
+    human: 12          # teleoperated episodes per task (8 tasks)
+    policy: 12         # policy rollouts per task, rotating over the 7 policies
+  tune_fraction: 0.25  # stratified by task x human/policy; tuning touches only this split
+  own_labels: 50       # blind own labels, drawn from the test split

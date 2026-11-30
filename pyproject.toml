@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robot-demo-qc"
+version = "0.1.0"
+description = "Score every episode in a LeRobot demo dataset, flag bad demos, and judge task success with a VLM."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "lerobot[dataset]>=0.7",
+  "numpy",
+  "pandas",
+  "pillow",
+  "jinja2",
+  "huggingface_hub",
+  "av",
+]
+
+[project.optional-dependencies]
+judge = ["anthropic>=0.70", "openai>=1.50"]
+qwen = ["transformers>=4.57", "accelerate", "qwen-vl-utils"]
+app = ["gradio>=5"]
+plots = ["matplotlib"]
+dev = ["pytest"]
+
+[project.scripts]
+demo-qc = "demo_qc.cli:main"
+
+[tool.setuptools]
+packages = ["demo_qc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
