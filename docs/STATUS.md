@@ -21,8 +21,8 @@ Updated by the lead (MM) before the weekly sync.
 - All: label the same 50 episodes once the labeling app (#5) is in.
 
 ### Blockers
-- ZP's invitation is pending, so ZP's issues are unassigned. SP accepted on 2026-11-30 and has
-  her 7 issues (#16–#21, #24).
+- ZP's invitation is pending, so ZP's issues are unassigned. SP accepted on 2026-11-30; SP's
+  7 issues (#16–#21, #24) are assigned.
 - HF org and W&B team are placeholders in CLAUDE.md. ZP's git email is needed before ZP's
   first commit on this machine.
 - No GitHub branch protection on a private repo without Pro: review and CI on `main` are team
