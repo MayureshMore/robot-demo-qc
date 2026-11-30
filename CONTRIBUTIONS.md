@@ -33,6 +33,10 @@ Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1).
 - **Joint-data checks** (#11, `zp/feat/joint-checks`): `demo_qc/checks.py` with the idle,
   jerk, re-grasp and length checks returning `CheckResult` (I2), `DatasetContext` and
   `QCConfig` (no thresholds in code), and tests on synthetic episodes in `tests/test_checks.py`.
+- **Camera, tracking and joint-limit checks** (#12, `zp/feat/camera-tracking-limits`): frozen
+  and dark camera (second column in `details`), commanded-vs-measured tracking error, time near
+  joint limits (limits from the config, else the data; the stop the arm rests on is skipped),
+  tested on `FakeVideo` and synthetic episodes.
 
 ## Shradha Pujari (SP) · @Shradhapujari
 
@@ -59,3 +63,4 @@ A PR that builds on code from `mm/chore/prototype-snapshot` adds a row here.
 | #3 | `demo_qc/video.py`, `demo_qc/load.py` | `VideoSource` decoding and `DemoDataset` (MM's own prototype code) | MM: split reader from loader, `from_arrays` for tests, videos not downloaded by default |
 | #4 | `demo_qc/labels.py` | `draw_sample` (MM's own prototype code) | MM: row-order independent, no timestamp in the file, rerun checks instead of overwriting |
 | #11 (ZP) | `demo_qc/checks.py` | signal helpers, `DatasetContext`, idle/jerk/regrasp/length logic | ZP: schema `CheckResult` with severity in `details`, gripper and arm joints found by name, no default thresholds, length has no worst moment (NaN) |
+| #12 (ZP) | `demo_qc/checks.py` | camera sampling, frozen/dark rule, tracking lag, rest-pose exclusion for limits | ZP: no built-in robot limit table (limits come from the config or the data), worst moment of the worst camera |

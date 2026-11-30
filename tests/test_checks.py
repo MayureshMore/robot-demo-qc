@@ -7,12 +7,15 @@ import pytest
 
 from demo_qc.checks import CHECKS, DatasetContext, QCConfig, body_joints, gripper_index, run_checks, runs
 from demo_qc.schema import CHECK_NAMES, SCAN_COLUMNS, CheckResult
-from demo_qc.testing import make_episode
+from demo_qc.testing import FakeVideo, make_episode
 
 FPS = 30.0
 OPEN, CLOSED = 100.0, 0.0
 # Test thresholds only; real ones come from configs/thresholds.yaml (demo-qc calibrate).
-THRESHOLDS = {"idle_share": 0.5, "idle_max_pause_s": 1.0, "jerk": 0.0, "regrasps": 0.0, "length_z": 2.0}
+THRESHOLDS = {
+    "idle_share": 0.5, "idle_max_pause_s": 1.0, "jerk": 0.0, "regrasps": 0.0, "length_z": 2.0,
+    "camera_frozen": 0.1, "camera_dark": 0.1, "tracking_err": 3.0, "joint_limit_share": 0.1,
+}  # fmt: skip
 
 
 def motion(duration_s=10.0, hold=None, closes=(), seed=0):
@@ -165,3 +168,97 @@ def test_a_missing_threshold_is_an_error_not_a_default():
     ctx = DatasetContext.from_episodes([ep])
     with pytest.raises(KeyError, match="calibrate"):
         CHECKS["idle"](ep, ctx, QCConfig())
+
+
+# --- camera, tracking, limits (#12) -----------------------------------------------------------
+
+
+def frame(value):
+    return np.full((48, 64, 3), value, dtype=np.uint8)
+
+
+def camera_result(pixel=None, cameras=None):
+    video = FakeVideo({0: 10.0}, fps=FPS, pixel=pixel, **({"cameras": cameras} if cameras else {}))
+    ep = make_episode(0, state=motion(seed=4), video=video)
+    ctx, cfg = setup([ep])
+    return CHECKS["camera"](ep, ctx, cfg)
+
+
+def test_camera_passes_a_live_bright_video():
+    r = camera_result()
+    assert r.column == "camera_frozen"
+    assert r.score == 0.0 and r.details["camera_dark"] == 0.0
+    assert not r.flagged and math.isnan(r.t_sec)
+
+
+def test_camera_flags_a_video_that_freezes_while_the_arm_moves():
+    r = camera_result(pixel=lambda ep, i: frame(100) if i >= 150 else frame(40 + i % 50))
+    assert r.score > 0.3 and r.flagged
+    assert r.details["camera_dark"] == 0.0
+    assert 5.0 <= r.t_sec <= 7.0  # frozen from 5 s on
+
+
+def test_camera_flags_a_dark_video_in_its_second_column():
+    r = camera_result(pixel=lambda ep, i: frame(2 + i % 20))
+    assert r.details["camera_dark"] == 1.0 and r.flagged
+    assert r.score == 0.0  # dark, but not frozen
+    assert "camera_dark" in SCAN_COLUMNS
+
+
+def test_camera_counts_an_unreadable_video_as_frozen():
+    r = camera_result(cameras=("observation.images.wrist",))  # the episode asks for 'front'
+    assert r.score == 1.0 and r.flagged and r.t_sec == 0.0
+    assert "error" in r.details["cameras"]["front"]
+
+
+def test_camera_without_video_is_nan():
+    ep = make_episode(state=motion())
+    ctx, cfg = setup([ep])
+    r = CHECKS["camera"](ep, ctx, cfg)
+    assert math.isnan(r.score) and math.isnan(r.details["camera_dark"]) and not r.flagged
+
+
+def test_tracking_flags_a_follower_that_misses_its_command():
+    state = motion(seed=5)
+    clean = make_episode(0, state=state)
+    action = np.vstack([state[1:], state[-1:]])
+    window = slice(int(4 * FPS), int(6 * FPS))
+    action[window, :5] += 20.0  # commanded 20 units away from where the arm went
+    faulty = make_episode(1, state=state, action=action)
+    ctx, cfg = setup([clean, faulty])
+
+    c, r = CHECKS["tracking"](clean, ctx, cfg), CHECKS["tracking"](faulty, ctx, cfg)
+    assert c.score == pytest.approx(0.0, abs=1e-9) and not c.flagged
+    assert r.column == "tracking_err" and r.score > 3.0 and r.flagged
+    assert 3.8 <= r.t_sec <= 6.2
+
+
+def test_limits_flag_time_spent_at_a_joint_limit():
+    state = motion(seed=6)
+    state[int(4 * FPS) : int(7 * FPS), 0] = 99.0
+    ep = make_episode(0, state=state)
+    cfg = QCConfig(thresholds=dict(THRESHOLDS), joint_limits={n: (-100.0, 100.0) for n in ep.joint_names})
+    ctx = DatasetContext.from_episodes([ep], cfg)
+    r = CHECKS["limits"](ep, ctx, cfg)
+    assert r.column == "joint_limit_share"
+    assert r.score == pytest.approx(0.3, abs=0.05) and r.flagged
+    assert r.t_sec == pytest.approx(5.5, abs=0.2)
+    assert r.details["worst_joint"] == "shoulder_pan"
+
+
+def test_limits_skip_the_stop_the_arm_rests_on():
+    state = motion(seed=7)
+    state[:, 1] = -99.0  # shoulder_lift folded against its stop the whole time
+    ep = make_episode(0, state=state)
+    cfg = QCConfig(thresholds=dict(THRESHOLDS), joint_limits={n: (-100.0, 100.0) for n in ep.joint_names})
+    ctx = DatasetContext.from_episodes([ep], cfg)
+    assert ctx.rest_at_lo[1]
+    r = CHECKS["limits"](ep, ctx, cfg)
+    assert r.score == 0.0 and not r.flagged
+
+
+def test_configured_limits_never_narrower_than_the_data():
+    ep = make_episode(state=motion(seed=8))
+    cfg = QCConfig(thresholds=dict(THRESHOLDS), joint_limits={"shoulder_pan": (-5.0, 5.0)})
+    ctx = DatasetContext.from_episodes([ep], cfg)
+    assert ctx.limit_lo[0] <= ep.state[:, 0].min() and ctx.limit_hi[0] >= ep.state[:, 0].max()
