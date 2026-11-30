@@ -167,6 +167,7 @@ def render_html(
 
     rows, strips = [], []
     for _, r in worst.iterrows():
+        flag_list = _esc(r["flags"].replace(";", ", "))
         rows.append(
             "<tr>"
             + "".join(
@@ -176,7 +177,7 @@ def render_html(
                     _esc(r["task"]),
                     _esc(r["source"]),
                     _esc(r.get("label", "")) or "–",
-                    _esc(r["flags"].replace(";", ", ")),
+                    flag_list,
                     _fmt(r["worst_t_sec"], ".1f"),
                     _fmt(r["length_s"], ".1f"),
                 )
@@ -188,9 +189,7 @@ def render_html(
                 strip = thumbnail_strip(episode(int(r["episode_index"])), float(r["worst_t_sec"]))
             except Exception as exc:  # no video for this episode: keep the row, skip the strip
                 strip = f'<p class="muted">No frames: {_esc(str(exc)[:120])}</p>'
-            strips.append(
-                f"<h3>Episode {int(r['episode_index'])} <span class='muted'>· {_esc(r['flags'].replace(';', ', '))}</span></h3>{strip}"
-            )
+            strips.append(f"<h3>Episode {int(r['episode_index'])} <span class='muted'>· {flag_list}</span></h3>{strip}")
 
     th_rows = "".join(
         f"<tr><td><code>{_esc(k)}</code></td><td>{_fmt(v, '.4g')}</td></tr>" for k, v in thresholds.items()
