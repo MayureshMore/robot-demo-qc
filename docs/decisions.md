@@ -155,3 +155,29 @@ to the loader, at pinned commits: `lerobot/svla_so101_pickplace@f641879e`,
 
 What this rules out: a CI failure when LeRobot's API changes. The pin on 0.7.0 and the network
 test cover that.
+
+## 2026-11-30 · D14 · Thresholds: D5 confirmed, with the reference rules made explicit (ZP)
+
+_Numbered D14 because D12 and D13 are taken on MM's judge branches._
+
+Confirms D5: each threshold is the 95th percentile of its score over a profile's human
+reference demos, raised to a floor, and lives only in `configs/thresholds.yaml`. Code has no
+default thresholds: a check without its threshold raises instead of guessing.
+
+Reference rules, applied by `demo-qc calibrate`:
+- The reference is the human demos (`source == human`) of the dataset being scanned, so the
+  same command recalibrates for a new robot or fps (jerk changes with fps, D5).
+- Episodes that are evaluated must not set their own thresholds. `--exclude` keeps them out of
+  the reference; the ArmnetBench profile excludes the test split of `configs/sample.yaml` (D7).
+- `length_z` is calibrated on |z|, since it flags episodes that are too short and too long.
+- A check skipped during calibration (`--no-video` skips camera) gets its floor, and the profile
+  records which checks were skipped.
+
+Floors (in the YAML) exist because clean demos make some percentiles degenerate: 0 frozen
+frames gives p95 = 0, which would flag one frozen sample. Each profile stores its score
+distribution (p50/p90/p95/p99/max, n, whether the floor applied), and the per-episode scores go
+to `results/calibration/<profile>_scores.csv` with a stamped summary next to it.
+
+Joint limits (#12): from `signal.joint_limits` per joint when given, never narrower than the
+data; otherwise the dataset's observed min and max. No limit table in code, since a wrong
+table entry would flag every frame. The side of a joint the arm rests against is not counted.
