@@ -2,14 +2,13 @@
 
 import math
 import shutil
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 import yaml
 
-from demo_qc import checks, cli
+from demo_qc import cli
 from demo_qc.checks import THRESHOLD_KEYS, THRESHOLDS_PATH, DatasetContext, QCConfig, calibrate, score_episodes
 from demo_qc.testing import make_episode
 
@@ -111,9 +110,3 @@ def test_calibrate_command_writes_a_profile_from_human_demos_only(tmp_path, monk
 
     cfg = QCConfig.from_yaml(config, repo_id="fake/demos")
     assert cfg.profile == "fake" and not math.isnan(cfg.threshold("jerk"))
-
-
-def test_scan_is_still_a_stub_until_14(capsys):
-    assert cli.main(["scan", "x/y"]) == 2
-    assert "issue #14, owner ZP" in capsys.readouterr().err
-    assert Path(checks.__file__).name == "checks.py"
