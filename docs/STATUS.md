@@ -11,8 +11,8 @@ Updated by the lead (MM) before the weekly sync.
 
 ### Next
 - MM: create the GitHub repo, push, open the setup PR.
-- MM: write `docs/plan.md` (milestones, interfaces, issues with owners) and get the team's OK
-  before any issue is created.
+- `docs/plan.md` approved by MM; issues #2–#24 created. ZP and SP review the interfaces in
+  T1 (#2).
 - MM: interfaces PR (scan CSV columns, check result, issue table, module layout), reviewed by
   ZP and SP. It is the first PR after setup.
 - ZP: M1 rule checks once the interfaces PR is merged.
