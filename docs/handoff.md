@@ -28,14 +28,15 @@ Next
   `blocked` labels, milestones, acceptance criteria and blocked-by links. MM's 10 are assigned
   to MM. ZP's (#11–#15, #23) and SP's (#16–#21, #24) wait for their invitations to be accepted
   before they can be assigned.
-- After ZP and SP accept: assign their issues; one of them reviews PR #1; merge PR #1, then
-  open the plan PR (`mm/docs/plan`) and start T1 (#2) on `mm/feat/interfaces`.
+- Plan PR #25 opened (stacked on PR #1). SP accepted the invitation; SP's 7 issues
+  (#16–#21, #24) assigned to SP on 2026-11-30.
+- Next: SP reviews PR #1 and #25; after ZP accepts, assign ZP's issues (#11–#15, #23); merge
+  PR #1, rebase PR #25 onto `main`, then start T1 (#2) on `mm/feat/interfaces`.
 - The five decisions in `docs/plan.md` section 5 get settled in the T1 review.
 - After the plan is approved: the interfaces PR first, then one branch per issue.
 
 Blockers
-- ZP and SP have not accepted their invitations yet: PR #1 has no reviewer and their issues
-  are unassigned.
+- ZP has not accepted the invitation yet, so ZP's issues are unassigned.
 - Required review and required CI on `main` are team rules only, not enforced by GitHub (D10).
 - Placeholders: HF org, W&B team, ZP's git email. GitHub: the repos live under the
   `MayureshMore` account for now.
