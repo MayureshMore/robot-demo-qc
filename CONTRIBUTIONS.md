@@ -12,6 +12,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
   LeRobot v3.0 videos, and the LeRobot revision workaround.
 - **Team setup** (`mm/chore/team-setup`): CLAUDE.md, plan with workstream owners, CODEOWNERS,
   PR template, these docs, pre-commit, CI, README skeleton.
+- **Plan** (`mm/docs/plan`, draft): `docs/plan.md` with milestones by week, the interfaces
+  between workstreams (I1–I9) and the issue list (T1–T23).
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
