@@ -31,7 +31,7 @@ import pandas as pd
 
 from demo_qc.load import Episode, parse_episode_spec, resolve_camera
 from demo_qc.provenance import REPO_ROOT, stamp, tool_commit
-from demo_qc.schema import CheckResult
+from demo_qc.schema import CHECK_NAMES, SCAN_COLUMNS, SCAN_NUMBER_COLUMNS, CheckResult, write_scan
 
 NAN = math.nan
 THRESHOLDS_PATH = REPO_ROOT / "configs" / "thresholds.yaml"
@@ -595,10 +595,114 @@ def _calibrate_command(args: argparse.Namespace) -> int:
     return 0
 
 
+# --- Scan (#14) -------------------------------------------------------------------------------
+
+# Appended after the 22 contract columns (I3): number of flags, then each check's worst moment,
+# which SP's issue drafts use to cut one clip per flagged check (#18).
+SCAN_EXTRA_COLUMNS = ("n_flags", *(f"t_{name}" for name in CHECK_NAMES), "profile")
+
+
+def _severity(r: CheckResult) -> float:
+    s = r.details.get("severity", NAN)
+    return -math.inf if s is None or (isinstance(s, float) and math.isnan(s)) else float(s)
+
+
+def worst_moment(results: dict[str, CheckResult]) -> float:
+    """The episode's worst moment: `t_sec` of the most severe flagged check that has one.
+
+    Severity is score / threshold, so checks on different scales compare. NaN when no flagged
+    check has a moment (nothing flagged, or only `length`, which has none).
+    """
+    pool = [r for r in results.values() if r.flagged and math.isfinite(r.t_sec)]
+    return float(max(pool, key=_severity).t_sec) if pool else NAN
+
+
+def scan_row(ep: Episode, results: dict[str, CheckResult], dataset: str, scanned_at: str, commit: str, profile: str):
+    """One scan CSV row: the 22 contract columns, then SCAN_EXTRA_COLUMNS."""
+    row = {c: NAN for c in SCAN_NUMBER_COLUMNS}
+    row.update(dataset=dataset, episode_index=ep.index, task=ep.task, source=ep.source, length_s=ep.duration)
+    for r in results.values():
+        row[r.column] = r.score
+        row.update({k: v for k, v in r.details.items() if k in SCAN_NUMBER_COLUMNS and k != "episode_index"})
+    flagged = [n for n in CHECK_NAMES if n in results and results[n].flagged]
+    row.update(
+        flags=";".join(flagged),
+        worst_t_sec=worst_moment(results),
+        judge_setup="",
+        judge_verdict="",
+        judge_reason="",
+        label=ep.label,
+        scanned_at=scanned_at,
+        tool_commit=commit,
+        n_flags=len(flagged),
+        profile=profile,
+    )
+    row.update({f"t_{n}": results[n].t_sec if n in results else NAN for n in CHECK_NAMES})
+    return row
+
+
+def scan_episodes(
+    episodes: Iterable[Episode],
+    ctx: DatasetContext,
+    cfg: QCConfig,
+    dataset: str,
+    skip: Iterable[str] = (),
+    progress: Callable[[int], None] | None = None,
+) -> pd.DataFrame:
+    """Run every check on every episode; a DataFrame that passes `validate_scan`."""
+    scanned_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    commit, rows = tool_commit(), []
+    for i, ep in enumerate(episodes, 1):
+        rows.append(scan_row(ep, run_checks(ep, ctx, cfg, skip), dataset, scanned_at, commit, cfg.profile))
+        if progress:
+            progress(i)
+    df = pd.DataFrame(rows, columns=[*SCAN_COLUMNS, *SCAN_EXTRA_COLUMNS])
+    numbers = [c for c in (*SCAN_NUMBER_COLUMNS, *SCAN_EXTRA_COLUMNS) if c not in ("episode_index", "profile")]
+    df[numbers] = df[numbers].astype(float).round(4)
+    df["episode_index"] = df["episode_index"].astype(int)
+    df["n_flags"] = df["n_flags"].astype(int)
+    return df.sort_values("episode_index", kind="stable").reset_index(drop=True)
+
+
+def _scan_command(args: argparse.Namespace) -> int:
+    from demo_qc.load import DemoDataset
+
+    cfg = QCConfig.from_yaml(args.config, profile=args.profile, repo_id=args.repo_id)
+    if not cfg.thresholds:
+        print(
+            f"demo-qc scan: no calibrated thresholds profile for {args.repo_id}; run demo-qc calibrate", file=sys.stderr
+        )
+        return 1
+    targets, exclude = parse_episode_spec(args.episodes), set()
+    if args.sample:
+        from demo_qc.labels import read_sample
+
+        sample, _ = read_sample(args.sample)
+        chosen = sample if args.split is None else sample[sample["split"] == args.split]
+        targets = sorted(int(i) for i in chosen["episode_index"])
+        if args.exclude_split:
+            exclude = {int(i) for i in sample.loc[sample["split"] == args.exclude_split, "episode_index"]}
+    # Joint data for every episode (no video), so length and grasp statistics see the whole dataset.
+    ds = DemoDataset(args.repo_id, episodes=None if args.sample else targets, revision=args.revision)
+    eps = list(ds)
+    reference = [e for e in eps if e.source == "human" and e.index not in exclude]
+    ctx = DatasetContext.from_episodes(eps, cfg, reference=reference or None)
+    scan = [e for e in eps if targets is None or e.index in set(targets)]
+    print(f"scanning {len(scan)} episodes of {args.repo_id} with profile {cfg.profile!r}", file=sys.stderr)
+
+    def progress(i: int) -> None:
+        if i % 50 == 0 or i == len(scan):
+            print(f"  {i}/{len(scan)}", file=sys.stderr)
+
+    df = scan_episodes(scan, ctx, cfg, args.repo_id, ("camera",) if args.no_video else (), progress)
+    out = Path(args.out or REPO_ROOT / "results" / "scan" / f"{args.repo_id.split('/')[-1]}.csv")
+    write_scan(df, out)
+    print(f"wrote {out}: {len(df)} episodes, {(df['n_flags'] > 0).sum()} with at least one flag", file=sys.stderr)
+    return 0
+
+
 def register(sub) -> None:
     """`demo-qc calibrate` (#13) and `demo-qc scan` (#14) for the CLI (I8)."""
-    from demo_qc.cli import _stub
-
     p = sub.add_parser("calibrate", help="Set check thresholds from human demos (#13)")
     p.add_argument("repo_id", help="dataset with the human reference demos")
     p.add_argument("--profile", required=True, help="profile name to write, e.g. svla_so101")
@@ -610,6 +714,15 @@ def register(sub) -> None:
     p.add_argument("--results", default=str(REPO_ROOT / "results" / "calibration"))
     p.set_defaults(func=_calibrate_command)
 
-    s = sub.add_parser("scan", help="Score every episode; write the scan CSV and HTML report [not yet: #14, ZP]")
-    s.add_argument("args", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
-    s.set_defaults(func=_stub("scan", "ZP", 14))
+    s = sub.add_parser("scan", help="Score every episode and write the scan CSV (#14)")
+    s.add_argument("repo_id")
+    s.add_argument("--revision", help="pinned dataset revision (commit SHA)")
+    s.add_argument("--profile", help="thresholds profile (default: the one calibrated on this dataset)")
+    s.add_argument("--episodes", help="episodes to scan, e.g. '0-49' (default: all)")
+    s.add_argument("--sample", help="scan only the episodes of this sample file, e.g. configs/sample.yaml")
+    s.add_argument("--split", choices=("tune", "test"), help="with --sample: only this split")
+    s.add_argument("--exclude-split", help="keep this split of --sample out of the length/grasp reference")
+    s.add_argument("--no-video", action="store_true", help="skip the camera check (camera columns stay empty)")
+    s.add_argument("--config", default=str(THRESHOLDS_PATH))
+    s.add_argument("--out", help="scan CSV path (default: results/scan/<dataset name>.csv)")
+    s.set_defaults(func=_scan_command)
