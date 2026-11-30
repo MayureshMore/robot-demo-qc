@@ -139,6 +139,14 @@ def test_scan_command_scans_one_split_of_the_sample(files):
     assert (df["profile"] == "fake").all()
 
 
+def test_scan_command_all_episodes_keeps_the_sample_exclusion(files):
+    tmp, config, sample = files
+    out = tmp / "all.csv"
+    args = ["scan", "fake/demos", "--config", str(config), "--sample", str(sample), "--all-episodes"]
+    assert cli.main(args + ["--exclude-split", "test", "--no-video", "--out", str(out)]) == 0
+    assert len(read_scan(out)) == 16
+
+
 def test_scan_command_without_a_profile_fails(files, capsys):
     tmp, _, _ = files
     empty = tmp / "empty.yaml"
