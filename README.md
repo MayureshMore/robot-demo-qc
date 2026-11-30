@@ -49,6 +49,24 @@ Exact units and value sets are pinned in the interfaces PR.
 | 21 | `scanned_at` | When the row was written |
 | 22 | `tool_commit` | Git commit of the tool that wrote the row |
 
+## Labeling your 50 episodes
+
+All three of us label the same 50 episodes from the test split, independently (D7). The app
+shows the task and the front and top camera views; it never shows the operator label, the policy
+or whether the episode is a human demo.
+
+```bash
+pip install -e ".[lerobot,app]"
+```
+
+```bash
+demo-qc label --labeler <your initials>
+```
+
+It opens at `http://localhost:7860`, saves each label to `labels/own_50_<initials>.csv` at once,
+and starts again at your first unlabeled episode. Don't open or share anyone else's label file
+until all three are done.
+
 ## Results
 
 Every table here is copied from `results/` by a script. Nobody types numbers into this file.
