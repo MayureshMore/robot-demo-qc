@@ -13,15 +13,16 @@ Updated by the lead (MM) before the weekly sync.
   blocked-by links.
 
 ### Next
-- ZP and SP: accept the repo invitations; one of them reviews PR #1.
-- MM: assign ZP's and SP's issues once they accept; merge PR #1; open the plan PR.
+- SP: review PR #1 (setup), then PR #25 (plan).
+- ZP: accept the repo invitation; MM then assigns ZP's issues (#11–#15, #23).
+- MM: merge PR #1 after review, then rebase PR #25 onto `main`.
 - MM: T1 interfaces (#2), reviewed by ZP and SP; it settles the five decisions in the plan.
 - After T1: MM T2, T5, T7 (#3, #6, #8); ZP T10, T11 (#11, #12); SP T15, T16 (#16, #17).
 - All: label the same 50 episodes once the labeling app (#5) is in.
 
 ### Blockers
-- ZP's and SP's invitations are pending, so PR #1 has no reviewer and their issues are
-  unassigned.
+- ZP's invitation is pending, so ZP's issues are unassigned. SP accepted on 2026-11-30 and has
+  her 7 issues (#16–#21, #24).
 - HF org and W&B team are placeholders in CLAUDE.md. ZP's git email is needed before ZP's
   first commit on this machine.
 - No GitHub branch protection on a private repo without Pro: review and CI on `main` are team
