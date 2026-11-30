@@ -182,3 +182,7 @@ Decided before any judge run (#6), so the M3 numbers cannot shape it.
   which overstates cost slightly and keeps the cap on the safe side. Spend already in the file
   counts; the cap can be passed by at most the episodes in flight (`--workers`).
 * Prompts are tuned on `split: tune` only; every record carries the hash of the prompt file.
+
+Amended 2026-11-30 (#7): the resume key is (episode, setup, model, prompts_sha). A new version of
+the prompts is judged afresh, and earlier versions stay in the file; evaluation uses the frozen
+version only. Spend from every version counts toward the cap.
