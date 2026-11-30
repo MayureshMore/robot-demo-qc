@@ -8,11 +8,14 @@ version = "0.1.0"
 description = "Score every episode in a LeRobot demo dataset, flag bad demos, judge task success with a VLM, and log issues with clips."
 readme = "README.md"
 requires-python = ">=3.12"
-# Runtime dependencies arrive, pinned, with the PRs that need them.
-dependencies = []
+# Pinned. Each PR adds the dependencies it needs.
+dependencies = ["numpy==2.2.6", "pandas==2.3.3"]
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0", "ruff==0.17.6", "pre-commit==4.7.0"]
+
+[project.scripts]
+demo-qc = "demo_qc.cli:main"
 
 [tool.setuptools]
 packages = ["demo_qc"]
