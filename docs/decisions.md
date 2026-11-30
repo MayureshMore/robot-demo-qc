@@ -178,6 +178,9 @@ frames gives p95 = 0, which would flag one frozen sample. Each profile stores it
 distribution (p50/p90/p95/p99/max, n, whether the floor applied), and the per-episode scores go
 to `results/calibration/<profile>_scores.csv` with a stamped summary next to it.
 
-Joint limits (#12): from `signal.joint_limits` per joint when given, never narrower than the
-data; otherwise the dataset's observed min and max. No limit table in code, since a wrong
-table entry would flag every frame. The side of a joint the arm rests against is not counted.
+Joint limits (#12, #13): from `signal.joint_limits` per joint, never narrower than the data;
+joints not listed fall back to the dataset's observed min and max. The YAML lists the SO-100/
+SO-101 calibrated range (arm joints -100..100, gripper 0..100), which is what LeRobot writes
+for these arms. Without it, each joint's own extremes in the data count as its limits, so a
+joint that never comes near its real stop still reads as near-limit at the end of its
+travel. The side of a joint the arm rests against is not counted.
