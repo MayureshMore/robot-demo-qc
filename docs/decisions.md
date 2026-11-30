@@ -182,3 +182,29 @@ Decided before any judge run (#6), so the M3 numbers cannot shape it.
 Amended 2026-11-30 (#7): the resume key is (episode, setup, model, prompts_sha). A new version of
 the prompts is judged afresh, and earlier versions stay in the file; evaluation uses the frozen
 version only. Spend from every version counts toward the cap.
+
+## 2026-11-30 · D13 · Judge model: Qwen2.5-VL 7B in Ollama on MM's Mac
+
+MM has no paid Anthropic key, so the judge runs (#7) use an open vision-language model served
+locally, as project-2-plan.md M2 allows ("an open Qwen-VL model").
+
+* Model `qwen2.5vl:7b` from the Ollama library: Ollama ID `5ced39dfa4ba`, 8.3B parameters,
+  Q4_K_M quantization, vision capability. Served by Ollama 0.40.19 on MM's MacBook Pro (Apple M3
+  Max, 36 GB), reached through the OpenAI-compatible backend at `http://localhost:11434/v1`.
+* Context: Ollama loads the model with a 128,000-token context (`ollama ps`; no
+  `OLLAMA_CONTEXT_LENGTH` override), so no derived model is needed. The pilot's input tokens
+  per call grow with the number of images, which a cut-off context would flatten.
+* Sampling: `temperature=0` in each request (the library model's own default is 0.0001);
+  `max_tokens=600`. In the pilot a verdict took 40-49 output tokens and the panel's three calls
+  208 at most, so 600 leaves room.
+* Cost: $0 in API fees; time on MM's Mac is the cost reported (seconds per episode from
+  `latency_s`). The run needs no `--max-usd`, and `--count-only` does not apply: the
+  OpenAI-compatible backend has no token-counting call.
+* Timing: Ollama reuses its work on a request prefix it has just processed. In the pilot the
+  skeptic panel took 4.9 s right after `even8` on the same frames, and 29.7 s on a fresh episode.
+  So the runs go one setup at a time over all episodes (`--setups last`, then `key3`, `even8`,
+  `skeptic`): every request then starts on frames the server has not just seen, and seconds per
+  episode are comparable across setups. The panel's three calls share their frames by design;
+  that reuse is part of its real cost.
+* Every record names the model; a different model or quantization is a different run and is
+  never mixed into these results. The Claude backend stays in the code for anyone with a key.

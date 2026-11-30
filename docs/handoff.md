@@ -26,11 +26,17 @@ Done
 - T7 metrics (#8) on `mm/feat/metrics`, stacked on #30: `demo_qc/metrics.py`; 76 tests pass.
 - T6 (#7) run plan posted on the issue. Step 1 done on `mm/exp/judge-runs` (stacked on #31): resume
   key includes the prompt version, `.env` loading, `--count-only`. 80 tests pass. No paid call yet.
+- No paid Anthropic key: judge model switched to `qwen2.5vl:7b` in Ollama on MM's Mac (D13). Free pilot on
+  tune episodes 81 and 114: nothing truncated (128k context; +1,063 input tokens per image), all
+  verdicts parsed, model seconds last 4.1 / key3 9.3 / even8 24.7 / skeptic 29.7. Ollama's prefix
+  reuse makes timing order-dependent, so runs go one setup at a time (D13). Update posted on #7.
+  Pilot files in `results/judge/armnet__armnetbench_v01_lerobot_so101/` are not committed.
 
 Next
 - MM, ZP, SP: once #5 is merged, label your 50 episodes (#22–#24) with `demo-qc label`.
-- MM: put ANTHROPIC_API_KEY in `.env`, then step 2 of #7: `demo-qc judge --backend claude --split tune
-  --count-only` (free). Step 3, the paid pilot, needs a cap from MM.
+- MM: go-ahead for the tune run on #7 (48 episodes, one setup per invocation, `--backend openai
+  --base-url http://localhost:11434/v1 --model qwen2.5vl:7b --split tune --workers 1`, about
+  1–1.5 h on the Mac); then prompt tuning, freeze, test run, `scripts/judge_cost_time.py`.
 - T8 report (#9) waits on #7, ZP's scan (#14) and the three label files (#22–#24).
 - SP: review #1, then #25 and #26. ZP: accept the invitation, then review #26 (I2, I3).
 - After #1 merges: rebase #25, #26 and the T2 PR onto `main` (force-push of MM's own branches; ask first).
