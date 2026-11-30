@@ -7,10 +7,14 @@ Setups (same episodes, cameras and image size):
   skeptic  on the even8 frames, an advocate argues success, a critic argues failure, and a judge
            decides. Same frames as even8, so the comparison isolates the debate, at 3x the calls.
 
-Each run appends one judge-run record (I4) per (episode, setup, model) to a JSONL file. A record
-with a final answer is never redone. A network or frame error is retried on the next run, so
-readers take the last record per key. A refusal or an unparseable reply is final: no verdict,
-scored as failure (D6).
+Each run appends one judge-run record (I4) per (episode, setup, model, prompt version) to a JSONL
+file. A record with a final answer is never redone for the same prompt version; a new version of
+configs/judge_prompts.yaml (a new prompts_sha) is judged afresh. A network or frame error is
+retried on the next run, so readers take the last record per key. A refusal or an unparseable
+reply is final: no verdict, scored as failure (D6).
+
+`--count-only` builds the same requests and asks the provider how many input tokens they hold,
+without generating: a free way to size a run before paying for it.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import yaml
 
 from demo_qc.backends import Backend, Completion, make_backend
@@ -113,15 +118,19 @@ def parse_verdict(text: str) -> dict:
     return {"verdict": None, "confidence": None, "reason": text[:300]}
 
 
+def _image_parts(frames: Sequence[Frame], duration_s: float, prompts: dict) -> list[tuple[str, object]]:
+    """Each frame as a label line followed by its image, in time order."""
+    parts: list[tuple[str, object]] = []
+    for f in frames:
+        label = prompts["frame_label"].format(index=f.index, count=len(frames), t=f.t, duration=duration_s)
+        parts += [("text", label), ("image", f.jpeg)]
+    return parts
+
+
 def judge_episode(backend: Backend, setup: str, task: str, frames: Sequence[Frame], duration_s: float, prompts: dict):
     """One setup on one episode's frames. Returns the answer part of a judge-run record."""
     kind, panel = SETUPS[setup]
-    images: list[tuple[str, object]] = []
-    for f in frames:
-        images += [
-            ("text", prompts["frame_label"].format(index=f.index, count=len(frames), t=f.t, duration=duration_s))
-        ]
-        images += [("image", f.jpeg)]
+    images = _image_parts(frames, duration_s, prompts)
     system, arguments = prompts["system"], None
     if not panel:
         calls: list[Completion] = [
@@ -156,6 +165,23 @@ def judge_episode(backend: Backend, setup: str, task: str, frames: Sequence[Fram
     }
 
 
+def count_episode(
+    backend: Backend, setup: str, task: str, frames: Sequence[Frame], duration_s: float, prompts: dict
+) -> tuple[int, int]:
+    """(input tokens, calls) that one setup would send for one episode, counted without generating.
+
+    The panel's deciding call holds the two arguments, which only exist after generating; it is
+    counted with them empty, so the skeptic count is a lower bound.
+    """
+    images, system = _image_parts(frames, duration_s, prompts), prompts["system"]
+    if not SETUPS[setup][1]:
+        return backend.count_tokens(system, [*images, ("text", prompts["judge"].format(task=task))], VERDICT_SCHEMA), 1
+    decide = prompts["panel_judge"].format(task=task, advocate="(no argument)", critic="(no argument)")
+    asks = [(prompts["advocate"].format(task=task), None), (prompts["critic"].format(task=task), None)]
+    asks.append((decide, VERDICT_SCHEMA))
+    return sum(backend.count_tokens(system, [*images, ("text", ask)], schema) for ask, schema in asks), 3
+
+
 def _records(path: Path) -> list[dict]:
     if not path.exists():
         return []
@@ -168,10 +194,10 @@ def _records(path: Path) -> list[dict]:
     return out
 
 
-def finished(path: Path) -> set[tuple[int, str, str]]:
-    """(episode, setup, model) keys that already have a final answer."""
+def finished(path: Path) -> set[tuple[int, str, str, str]]:
+    """(episode, setup, model, prompts_sha) keys that already have a final answer."""
     return {
-        (int(r["episode_index"]), r["setup"], r["model"])
+        (int(r["episode_index"]), r["setup"], r["model"], r.get("prompts_sha"))
         for r in _records(path)
         if r.get("verdict") is not None or r.get("error") in FINAL_ERRORS
     }
@@ -193,8 +219,9 @@ def run_judge(
 ) -> dict:
     """Judge every sample episode in `split` with every setup; append records to `out_path`.
 
-    Spend already recorded for this model counts toward `max_usd`. Before each episode the run
-    estimates its cost from the average so far and stops if the cap would be crossed. The first
+    Spend already recorded for this model counts toward `max_usd`, whatever the prompt version.
+    Before each episode the run estimates its cost from the average so far and stops if the cap
+    would be crossed. The first
     episode runs alone, so the cap can be passed by at most the `workers` episodes in flight.
     `source` is (video, episodes metadata, fps, camera keys); by default it is read from the Hub.
     """
@@ -215,7 +242,7 @@ def run_judge(
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     done = finished(out_path)
-    todo = [(i, [s for s in setups if (i, s, backend.model) not in done]) for i in ids]
+    todo = [(i, [s for s in setups if (i, s, backend.model, prompts_sha) not in done]) for i in ids]
     todo = [(i, ss) for i, ss in todo if ss]
     spent0 = sum(float(r.get("cost_usd") or 0) for r in _records(out_path) if r.get("model") == backend.model)
     state = {"n": 0, "cost": 0.0, "reserved": 0.0, "stopped": False}
@@ -277,6 +304,58 @@ def run_judge(
     return {"judged": state["n"], "spent": round(spent0 + state["cost"], 6), "stopped": state["stopped"]}
 
 
+def count_tokens_run(
+    sample_path: str | Path,
+    setups: Sequence[str],
+    backend: Backend,
+    out_path: str | Path,
+    split: str = "tune",
+    cameras: Sequence[str] = ("front", "top"),
+    limit: int | None = None,
+    max_side: int = 640,
+    prompts_path: str | Path = DEFAULT_PROMPTS,
+    source=None,
+) -> pd.DataFrame:
+    """Count the input tokens every (episode, setup) would send; write them to `out_path`.
+
+    Returns per setup: episodes, mean and max input tokens per episode. Nothing is generated.
+    """
+    from demo_qc.labels import read_sample
+    from demo_qc.load import resolve_camera
+    from demo_qc.provenance import config_hash, tool_commit
+    from demo_qc.schema import _atomic_write
+
+    if not hasattr(backend, "count_tokens"):
+        raise ValueError(f"the {backend.name} backend cannot count tokens; use claude")
+    prompts = load_prompts(prompts_path)
+    prompts_sha, commit = config_hash(prompts), tool_commit()
+    sample, definition = read_sample(sample_path, split)
+    tasks = dict(zip(sample["episode_index"].astype(int), sample["task"], strict=True))
+    ids = list(tasks)[:limit] if limit else list(tasks)
+    if source is None:
+        from demo_qc.load import open_video_source
+
+        source = open_video_source(definition["dataset"], definition.get("revision"))
+    video, eps, fps, cam_keys = source
+    cams = [resolve_camera(c, cam_keys) for c in cameras]
+    length = dict(zip(eps["episode_index"].astype(int), eps["length"].astype(int), strict=True))
+    rows = []
+    for ep in ids:
+        duration = (length[ep] - 1) / fps
+        frames = episode_frames(video, ep, cams, duration, {SETUPS[s][0] for s in setups}, max_side)
+        for s in setups:
+            tokens, calls = count_episode(backend, s, tasks[ep], frames[SETUPS[s][0]], duration, prompts)
+            rows.append(
+                {"dataset": definition["dataset"], "revision": definition.get("revision"), "episode_index": ep}
+                | {"setup": s, "model": backend.model, "split": split, "input_tokens": tokens, "n_calls": calls}
+                | {"prompts_sha": prompts_sha, "tool_commit": commit}
+            )
+    df = pd.DataFrame(rows)
+    _atomic_write(out_path, lambda tmp: df.to_csv(tmp, index=False))
+    summary = df.groupby("setup", sort=False)["input_tokens"].agg(episodes="size", mean="mean", max="max")
+    return summary.reset_index()
+
+
 def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("judge", help="Judge task success with a vision-language model")
     p.add_argument("--backend", required=True, choices=["claude", "openai", "mock"])
@@ -294,12 +373,15 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--limit", type=int, help="only the first N episodes")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--prompts", default=DEFAULT_PROMPTS)
+    p.add_argument("--count-only", action="store_true", help="count input tokens (free); generate nothing")
     p.set_defaults(func=_cmd_judge)
 
 
 def _cmd_judge(args: argparse.Namespace) -> int:
     from demo_qc.labels import read_sample
 
+    if args.count_only:
+        return _cmd_count(args)
     if args.backend == "claude" and args.max_usd is None:  # before any client is created
         print("demo-qc judge: claude is a paid backend: set a spending cap with --max-usd", file=sys.stderr)
         return 2
@@ -319,4 +401,25 @@ def _cmd_judge(args: argparse.Namespace) -> int:
     note = " Stopped at the spending cap; rerun with a higher --max-usd to continue." if result["stopped"] else ""
     print(f"{out}: {result['judged']} episodes judged in {time.perf_counter() - t0:.0f} s; "
           f"${result['spent']:.2f} spent with {backend.model} so far.{note}")  # fmt: skip
+    return 0
+
+
+def _cmd_count(args: argparse.Namespace) -> int:
+    from demo_qc.labels import read_sample
+
+    try:
+        backend = make_backend(args.backend, args.model, args.base_url, args.effort, args.price_in, args.price_out)
+        dataset = read_sample(args.sample)[1]["dataset"]
+        out = args.out or f"results/judge/{dataset.replace('/', '__')}/input_tokens_{args.split}.csv"
+        setups = [s.strip() for s in args.setups.split(",") if s.strip()]
+        cameras = [c.strip() for c in args.cameras.split(",") if c.strip()]
+        summary = count_tokens_run(
+            args.sample, setups, backend, out, args.split, cameras, args.limit, prompts_path=args.prompts
+        )
+    except ValueError as e:
+        print(f"demo-qc judge: {e}", file=sys.stderr)
+        return 2
+    print(f"{out}: input tokens per episode with {backend.model} (counted, nothing generated)")
+    print(summary.to_string(index=False, float_format=lambda v: f"{v:,.0f}"))
+    print("skeptic is a lower bound: its deciding call is counted without the two arguments.")
     return 0
