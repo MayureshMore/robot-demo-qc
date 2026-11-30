@@ -135,3 +135,19 @@ remote, so `git push origin <branch>:main` would get through.
 Limits: `git push --no-verify` skips the hook, and the GitHub web UI can still merge without an
 approval or green CI. Required review and required CI stay team rules until the repo gets
 branch protection (GitHub Pro, or a public repo).
+
+## 2026-11-30 · D11 · LeRobot is optional; CI runs without PyTorch
+
+Decides plan section 5, item 4. Only opening a dataset needs LeRobot (`DemoDataset`,
+`open_video_source`), and LeRobot 0.7.0 requires PyTorch and torchvision. The video reader
+(`demo_qc.video.PackedVideo`) needs only PyAV and `huggingface_hub`. So the core install pins
+numpy, pandas, PyAV and `huggingface_hub`; `pip install -e ".[lerobot]"` adds LeRobot.
+
+CI installs the core and dev dependencies only. It tests the video reader on a packed MP4 it
+writes itself and the episode slicing on synthetic arrays (`DemoDataset.from_arrays`). Loading
+real datasets is a `network` test (`pytest --run-network`), run locally before merging a change
+to the loader, at pinned commits: `lerobot/svla_so101_pickplace@f641879e`,
+`armnet/armnetbench_v01_lerobot_so101@1db69c82`.
+
+What this rules out: a CI failure when LeRobot's API changes. The pin on 0.7.0 and the network
+test cover that.

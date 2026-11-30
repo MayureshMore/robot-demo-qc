@@ -241,7 +241,7 @@ blocker is open.
 1. Move the shift report into its own module `shift.py` (SP), out of `report.py` (ZP)? (D9)
 2. The CLI `register()` pattern in I8, so `cli.py` is not edited by three people.
 3. Label values: three operator classes, as in I7.
-4. CI installs LeRobot from T2 on. It pulls in PyTorch, so CI may need the CPU-only build; T2
-   decides and records it.
+4. ~~CI installs LeRobot from T2 on.~~ Decided in T2 (#3, D11): LeRobot is an optional extra and CI
+   runs without PyTorch.
 5. ZP and SP each decide whether to start from their part of `mm/chore/prototype-snapshot`
    (credited in `CONTRIBUTIONS.md`) or write it fresh.
