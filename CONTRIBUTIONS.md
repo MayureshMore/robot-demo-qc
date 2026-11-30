@@ -29,6 +29,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
   and paired-bootstrap CIs, Cohen's kappa with a CI, both suboptimal treatments.
 - **T6 judge runs, step 1** (#7, `mm/exp/judge-runs`): resume key includes the prompt version,
   `.env` loading, `demo-qc judge --count-only` (free input-token counts); run plan posted on #7.
+  Judge model switched to a local `qwen2.5vl:7b` in Ollama (D13), and a free pilot checked that
+  images reach the model untruncated and that timing depends on run order.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
