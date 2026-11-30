@@ -17,17 +17,24 @@ No threshold lives in this file. ``QCConfig.thresholds`` comes from ``configs/th
 
 from __future__ import annotations
 
+import argparse
 import math
+import sys
 from collections import Counter
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, field, fields, replace
+from datetime import UTC, datetime
+from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
-from demo_qc.load import Episode, resolve_camera
+from demo_qc.load import Episode, parse_episode_spec, resolve_camera
+from demo_qc.provenance import REPO_ROOT, stamp, tool_commit
 from demo_qc.schema import CheckResult
 
 NAN = math.nan
+THRESHOLDS_PATH = REPO_ROOT / "configs" / "thresholds.yaml"
 
 # Scores with a threshold, keyed by their scan CSV column. A check flags when score > threshold.
 THRESHOLD_KEYS = (
@@ -65,6 +72,38 @@ class QCConfig:
     # min and max. "Near a limit" is within `limit_margin_frac` of the joint's range.
     joint_limits: dict[str, tuple[float, float]] | None = None
     limit_margin_frac: float = 0.03
+
+    profile: str = ""  # which thresholds profile was loaded ("" = none)
+
+    @classmethod
+    def from_yaml(cls, path: str | Path = THRESHOLDS_PATH, profile: str | None = None, repo_id: str | None = None):
+        """Signal settings plus one profile's thresholds from `configs/thresholds.yaml`.
+
+        Profile: `profile` if given, else the one whose reference dataset is `repo_id`, else
+        `default_profile`. A profile that is not calibrated yet leaves the thresholds empty.
+        """
+        import yaml
+
+        doc = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        known = {f.name for f in fields(cls)} - {"thresholds", "profile"}
+        signal = doc.get("signal") or {}
+        unknown = set(signal) - known
+        if unknown:
+            raise ValueError(f"unknown signal settings in {path}: {sorted(unknown)}")
+        cfg = cls(**signal)
+        profiles = doc.get("profiles") or {}
+        if profile is not None and profile not in profiles:
+            raise ValueError(f"profile {profile!r} not in {path}; have {list(profiles)}")
+        if profile is None and repo_id:
+            profile = next((n for n, p in profiles.items() if p.get("reference", {}).get("repo_id") == repo_id), None)
+        profile = profile or doc.get("default_profile")
+        if profile in profiles:
+            th = profiles[profile].get("thresholds") or {}
+            unknown = set(th) - set(THRESHOLD_KEYS)
+            if unknown:
+                raise ValueError(f"unknown thresholds in profile {profile!r}: {sorted(unknown)}")
+            cfg.thresholds, cfg.profile = {k: float(v) for k, v in th.items()}, profile
+        return cfg
 
     def threshold(self, key: str) -> float:
         if key not in self.thresholds:
@@ -441,3 +480,136 @@ def run_checks(ep: Episode, ctx: DatasetContext, cfg: QCConfig, skip: Iterable[s
     """Every check not in `skip`, in CHECK_NAMES order."""
     skip = set(skip)
     return {name: fn(ep, ctx, cfg) for name, fn in CHECKS.items() if name not in skip}
+
+
+# --- Calibration (#13) ------------------------------------------------------------------------
+
+
+def score_episodes(episodes: Sequence[Episode], ctx: DatasetContext, cfg: QCConfig, skip: Iterable[str] = ()):
+    """One row per episode with every thresholded score (both columns of idle and camera).
+
+    Runs with every threshold at +inf: calibration needs the scores, not the flags.
+    """
+    open_cfg = replace(cfg, thresholds={k: math.inf for k in THRESHOLD_KEYS})
+    rows = []
+    for ep in episodes:
+        row = {"episode_index": ep.index, "task": ep.task, "source": ep.source}
+        for r in run_checks(ep, ctx, open_cfg, skip).values():
+            row[r.column] = r.score
+            row.update({k: v for k, v in r.details.items() if k in THRESHOLD_KEYS})
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def calibrate(scores: pd.DataFrame, percentile: float, floors: dict[str, float]) -> tuple[dict, dict]:
+    """Threshold per score = its `percentile` over the reference rows, raised to its floor (D5).
+
+    `length_z` uses |z|, since it flags both too short and too long. Scores missing or all-NaN
+    get no threshold. Returns (thresholds, distribution summary per score).
+    """
+    thresholds, dist = {}, {}
+    for key in THRESHOLD_KEYS:
+        if key not in scores:
+            continue
+        vals = scores[key].astype(float).dropna().to_numpy()
+        vals = np.abs(vals) if key == "length_z" else vals
+        if vals.size == 0:
+            continue
+        p = float(np.percentile(vals, percentile))
+        floor = float(floors.get(key, -math.inf))
+        thresholds[key] = round(max(p, floor), 4)
+        dist[key] = {f"p{q}": round(float(np.percentile(vals, q)), 4) for q in (50, 90, 95, 99)}
+        dist[key].update(max=round(float(vals.max()), 4), n=int(vals.size), floor_applied=bool(p < floor))
+    return thresholds, dist
+
+
+def write_profile(path: str | Path, name: str, profile: dict) -> None:
+    """Replace one profile in the thresholds YAML, keeping the file's other settings and its header."""
+    import yaml
+
+    path = Path(path)
+    text = path.read_text(encoding="utf-8")
+    doc = yaml.safe_load(text) or {}
+    doc["profiles"] = {**(doc.get("profiles") or {}), name: profile}
+    header = "".join(line for line in text.splitlines(True) if line.startswith("#"))
+    tmp = path.with_name(path.name + ".partial")
+    tmp.write_text(header + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _calibrate_command(args: argparse.Namespace) -> int:
+    import yaml
+
+    from demo_qc.load import DemoDataset
+
+    doc = yaml.safe_load(Path(args.config).read_text(encoding="utf-8")) or {}
+    percentile, floors = float(doc.get("percentile", 95)), doc.get("floors") or {}
+    cfg = QCConfig.from_yaml(args.config)
+    ds = DemoDataset(args.repo_id, episodes=parse_episode_spec(args.episodes), revision=args.revision)
+    eps = list(ds)
+    exclude = set(parse_episode_spec(args.exclude) or [])
+    reference = [e for e in eps if e.source == "human" and e.index not in exclude]
+    if not reference:
+        print("demo-qc calibrate: no human reference episodes", file=sys.stderr)
+        return 1
+    print(f"{len(reference)} reference episodes of {len(eps)} loaded from {args.repo_id}", file=sys.stderr)
+    ctx = DatasetContext.from_episodes(eps, cfg, reference=reference)
+    skip = ("camera",) if args.no_video else ()
+    scores = score_episodes(reference, ctx, cfg, skip)
+    thresholds, dist = calibrate(scores, percentile, floors)
+    for key in THRESHOLD_KEYS:  # a skipped score keeps its floor, so the profile stays complete
+        if key not in thresholds and key in floors:
+            thresholds[key] = float(floors[key])
+            dist[key] = {"note": "not measured (check skipped); floor used"}
+    revision = ds.revision or args.revision
+    write_profile(
+        args.config,
+        args.profile,
+        {
+            "reference": {
+                "repo_id": args.repo_id,
+                "revision": revision,
+                "episodes": args.episodes,
+                "excluded": args.exclude,
+                "n_episodes": len(reference),
+                "skipped_checks": list(skip),
+            },
+            "percentile": percentile,
+            "calibrated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "tool_commit": tool_commit(),
+            "thresholds": thresholds,
+            "distribution": dist,
+        },
+    )
+    out = Path(args.results) / f"{args.profile}_scores.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    scores.to_csv(out, index=False)
+    config = {"dataset": args.repo_id, "revision": revision, "percentile": percentile, "profile": args.profile}
+    lines = [stamp("demo-qc calibrate", config), "", f"Profile `{args.profile}`: {len(reference)} human demos.", ""]
+    lines += ["| score | threshold | p50 | p95 | max | floor applied |", "|---|---|---|---|---|---|"]
+    for key, d in dist.items():
+        cells = [d.get(c, "") for c in ("p50", "p95", "max", "floor_applied")]
+        lines.append(f"| {key} | {thresholds[key]} | " + " | ".join(map(str, cells)) + " |")
+    out.with_suffix(".md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"wrote profile {args.profile!r} to {args.config} and scores to {out}", file=sys.stderr)
+    return 0
+
+
+def register(sub) -> None:
+    """`demo-qc calibrate` (#13) and `demo-qc scan` (#14) for the CLI (I8)."""
+    from demo_qc.cli import _stub
+
+    p = sub.add_parser("calibrate", help="Set check thresholds from human demos (#13)")
+    p.add_argument("repo_id", help="dataset with the human reference demos")
+    p.add_argument("--profile", required=True, help="profile name to write, e.g. svla_so101")
+    p.add_argument("--revision", help="pinned dataset revision (commit SHA)")
+    p.add_argument("--episodes", help="episodes to load, e.g. '0-49' (default: all)")
+    p.add_argument("--exclude", help="episodes kept out of the reference, e.g. the test split")
+    p.add_argument("--no-video", action="store_true", help="skip the camera check (its thresholds keep the floor)")
+    p.add_argument("--config", default=str(THRESHOLDS_PATH))
+    p.add_argument("--results", default=str(REPO_ROOT / "results" / "calibration"))
+    p.set_defaults(func=_calibrate_command)
+
+    s = sub.add_parser("scan", help="Score every episode; write the scan CSV and HTML report [not yet: #14, ZP]")
+    s.add_argument("args", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
+    s.set_defaults(func=_stub("scan", "ZP", 14))
