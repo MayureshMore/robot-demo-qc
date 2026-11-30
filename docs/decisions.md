@@ -212,3 +212,39 @@ locally, as project-2-plan.md M2 allows ("an open Qwen-VL model").
   that reuse is part of its real cost.
 * Every record names the model; a different model or quantization is a different run and is
   never mixed into these results. The Claude backend stays in the code for anyone with a key.
+
+## 2026-11-30 · D14 · Judge prompts frozen at `8bb4ced809cc` for the test run
+
+The judge prompts were tuned on split: tune only (48 episodes: 17 failures, 30 successes, 1
+suboptimal). The rule was set before any tune run: keep a revision only if it raises the mean
+balanced accuracy of the four setups (failure is the positive class and suboptimal counts as
+success, D6); break ties on mean failure recall, and keep the earlier version on an exact tie. At
+most two revisions.
+
+* Version 1: `configs/judge_prompts.yaml` as committed in `5a4e073`, prompts_sha `8bb4ced809cc`.
+  Balanced accuracy on tune: last 0.72, key3 0.59, even8 0.59, skeptic 0.70 (mean 0.65). Failures
+  caught out of 17: 14, 4, 3 and 8. With more frames the model called more failed episodes
+  successes. Its reasons claimed end states the frames do not show, and counted an arm still
+  holding or moving the object as done. The last frame alone erred the other way and failed some
+  successful human demos.
+* Revision 1: `configs/judge_prompts_tune_r1.yaml`, prompts_sha `d65ed21bf563`. It asks the model
+  to say what the last frame shows before deciding, and to give its reason before the verdict. It
+  also says an arm near, holding or moving toward the goal has not finished, while an object at its
+  goal counts even with the arm close by. Balanced accuracy on tune: last 0.54, key3 0.72, even8
+  0.70, skeptic 0.42 (mean 0.60). It helped key3 and even8 but hurt last and the panel. By the rule
+  it is not kept, and no second revision was tried.
+* Frozen for the test run (#7) and the report (#9):
+  * prompts_sha `8bb4ced809cc`;
+  * model `qwen2.5vl:7b` (Ollama ID `5ced39dfa4ba`, Q4_K_M) with `temperature=0` and
+    `max_tokens=600`;
+  * front and top cameras side by side, each frame's longest side at most 640 px;
+  * one setup at a time over all episodes, in the order last, key3, even8, skeptic, with
+    `--workers 1` (D13).
+
+  Nothing here changes after this entry. A change needs a new decision and a new run.
+* Test run: all 144 episodes of split: test, written to
+  `results/judge/armnet__armnetbench_v01_lerobot_so101/runs.jsonl`. Each record's `tool_commit`
+  names the commit that added this entry.
+* The tune numbers above come from the tune records of both prompt versions in that file, scored
+  with `demo_qc.metrics`. They are tuning evidence, not results. Results are reported in #9, on
+  split: test only.
