@@ -24,12 +24,18 @@ Next
 - ZP and SP: accept the repo invitations; one of them reviews PR 1.
 - `docs/plan.md` drafted on `mm/docs/plan` (stacked on the setup branch): weeks, interfaces
   I1–I9, issues T1–T23 with owners, acceptance criteria and blockers. Not approved yet.
-- MM, ZP, SP: approve or change `docs/plan.md`, including the five decisions in its section 5.
-  Then MM creates the issues with gh and assigns them.
+- MM approved the plan; 23 issues created (#2–#24) with owner, workstream, type and
+  `blocked` labels, milestones, acceptance criteria and blocked-by links. MM's 10 are assigned
+  to MM. ZP's (#11–#15, #23) and SP's (#16–#21, #24) wait for their invitations to be accepted
+  before they can be assigned.
+- After ZP and SP accept: assign their issues; one of them reviews PR #1; merge PR #1, then
+  open the plan PR (`mm/docs/plan`) and start T1 (#2) on `mm/feat/interfaces`.
+- The five decisions in `docs/plan.md` section 5 get settled in the T1 review.
 - After the plan is approved: the interfaces PR first, then one branch per issue.
 
 Blockers
-- PR 1 needs a review from ZP or SP after they accept the invitation.
+- ZP and SP have not accepted their invitations yet: PR #1 has no reviewer and their issues
+  are unassigned.
 - Required review and required CI on `main` are team rules only, not enforced by GitHub (D10).
 - Placeholders: HF org, W&B team, ZP's git email. GitHub: the repos live under the
   `MayureshMore` account for now.

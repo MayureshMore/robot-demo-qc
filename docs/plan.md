@@ -1,7 +1,7 @@
 # Plan: robot-demo-qc (P2)
 
-Status: **draft for team approval** (2026-11-29). No GitHub issues exist until MM, ZP and SP
-approve this file. The scope and milestones come from [project-2-plan.md](project-2-plan.md);
+Status: **approved by MM on 2026-11-29; issues created** (#2–#24). ZP and SP confirm the
+interfaces when they review T1 (#2). The scope and milestones come from [project-2-plan.md](project-2-plan.md);
 this file adds the order, the interfaces between workstreams, and the issue list.
 
 | Workstream | Owner | Milestones | Branch prefix |
@@ -176,7 +176,7 @@ everything without downloading a dataset.
 
 ## 3. Issues
 
-T-numbers are placeholders; GitHub numbers are assigned when the issues are created.
+GitHub issue number = T-number + 1: T1 is #2, T10 is #11, T23 is #24 (PR #1 took number 1).
 Every issue's acceptance criteria also include tests passing in CI and `CONTRIBUTIONS.md`
 updated. Labels: `owner:<initials>`, `ws:<workstream>`, `type:<type>`; plus `blocked` while a
 blocker is open.
