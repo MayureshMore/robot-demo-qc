@@ -19,10 +19,15 @@ Done
 - T4 labeling app (#5) on `mm/feat/labeling-app`, stacked on #28: `demo-qc label --labeler <initials>`.
   Tried in a browser on real episodes with a throwaway file: blind header, front + top GIF, save,
   back, and resume after restart all work. 57 tests pass.
+- T5 judge (#6) on `mm/feat/vlm-judge`, stacked on #29: `demo-qc judge`, D12 recorded. 70 tests pass; no
+  paid call made.
+- Branch protection on `main` retried on 2026-11-30 at MM's request: both branch protection and
+  rulesets return 403 (private repo on a free account). Needs GitHub Pro or a public repo.
 
 Next
 - MM, ZP, SP: once #5 is merged, label your 50 episodes (#22–#24) with `demo-qc label`.
-- MM: next: T5 judge (#6), T7 metrics (#8).
+- MM: decide GitHub Pro or a public repo, then apply protection on `main` (one API call).
+- MM: next: T7 metrics (#8); T6 judge runs (#7) need a spending cap and MM's go-ahead.
 - SP: review #1, then #25 and #26. ZP: accept the invitation, then review #26 (I2, I3).
 - After #1 merges: rebase #25, #26 and the T2 PR onto `main` (force-push of MM's own branches; ask first).
 
