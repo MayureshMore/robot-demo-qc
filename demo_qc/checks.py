@@ -1,0 +1,302 @@
+"""Rule-based quality checks (M1), one function per check.
+
+Every check has the signature ``check(ep, ctx, cfg) -> CheckResult`` (I2, `demo_qc/schema.py`):
+
+* ``score``    the value written to the scan CSV column ``CheckResult.column``
+* ``flagged``  score above its threshold
+* ``t_sec``    the worst moment, episode-relative seconds (NaN when the check has none)
+* ``details``  extra numbers. ``severity`` (score / threshold, 1 = at threshold) is always there,
+  so checks can be compared. A check that fills a second scan column puts it in ``details``
+  under that column's name (``idle_max_pause_s`` for idle, ``camera_dark`` for camera); the scan
+  copies any ``details`` key that is a scan column.
+
+No threshold lives in this file. ``QCConfig.thresholds`` comes from ``configs/thresholds.yaml``
+(written by ``demo-qc calibrate``, D5). The other ``QCConfig`` fields say how a signal is computed
+(what counts as idle, gripper hysteresis), not when to flag.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import Counter
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from demo_qc.load import Episode
+from demo_qc.schema import CheckResult
+
+NAN = math.nan
+
+# Scores with a threshold, keyed by their scan CSV column. A check flags when score > threshold.
+THRESHOLD_KEYS = (
+    "idle_share", "idle_max_pause_s", "jerk", "regrasps", "length_z",
+    "camera_frozen", "camera_dark", "tracking_err", "joint_limit_share",
+)  # fmt: skip
+
+
+@dataclass
+class QCConfig:
+    """Signal settings plus the thresholds of one profile."""
+
+    thresholds: dict[str, float] = field(default_factory=dict)
+    # Idle: a frame is idle when no arm joint moves faster than `idle_speed` joint ranges per second
+    # (positions smoothed over `smooth_s`). A pause is an idle run of at least `pause_min_s`.
+    idle_speed: float = 0.03
+    smooth_s: float = 0.25
+    pause_min_s: float = 1.0
+    # Gripper hysteresis, as a share of the commanded gripper's p5..p95 span over the dataset.
+    # "Open" is low on purpose: releasing an object is a small, brief opening.
+    gripper_open_frac: float = 0.35
+    gripper_closed_frac: float = 0.20
+    gripper_min_hold_s: float = 0.15
+
+    def threshold(self, key: str) -> float:
+        if key not in self.thresholds:
+            raise KeyError(f"no threshold for {key!r}; run `demo-qc calibrate` or pass it in QCConfig.thresholds")
+        return float(self.thresholds[key])
+
+
+def _ratio(score: float, threshold: float) -> float:
+    """score / threshold, so 1 means at the threshold."""
+    if not math.isfinite(score):
+        return NAN
+    if threshold <= 0:
+        return math.inf if score > threshold else 0.0
+    return float(score / threshold)
+
+
+# --- Joints -----------------------------------------------------------------------------------
+
+
+def gripper_index(ep: Episode) -> int | None:
+    """Index of the gripper joint (the joint whose name contains 'gripper'), or None."""
+    return next((j for j, n in enumerate(ep.joint_names) if "gripper" in n.lower()), None)
+
+
+def body_joints(ep: Episode) -> list[int]:
+    """Every arm joint except the gripper."""
+    g = gripper_index(ep)
+    return [j for j in range(len(ep.joint_names)) if j != g]
+
+
+# --- Signal helpers ---------------------------------------------------------------------------
+
+
+def moving_average(x: np.ndarray, window: int) -> np.ndarray:
+    """Centered moving average along axis 0, padding with the edge values."""
+    if window <= 1 or len(x) < 2:
+        return x
+    window = min(window, len(x))
+    left = window // 2
+    xp = np.pad(x, [(left, window - 1 - left)] + [(0, 0)] * (x.ndim - 1), mode="edge")
+    kernel = np.ones(window) / window
+    if x.ndim == 1:
+        return np.convolve(xp, kernel, mode="valid")
+    return np.stack([np.convolve(xp[:, j], kernel, mode="valid") for j in range(x.shape[1])], axis=1)
+
+
+def runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    """[start, stop) of each run of consecutive True values."""
+    if mask.size == 0:
+        return []
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], mask.astype(np.int8), [0]])))
+    return [(int(a), int(b)) for a, b in zip(edges[::2], edges[1::2], strict=True)]
+
+
+def normalized_speed(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> np.ndarray:
+    """Per frame, the fastest arm joint's speed in joint ranges per second."""
+    b = body_joints(ep)
+    if ep.length < 2 or not b:
+        return np.zeros(ep.length)
+    pos = moving_average(ep.state[:, b] / ctx.joint_scale[b], max(1, round(cfg.smooth_s * ep.fps)))
+    return np.abs(np.gradient(pos, 1.0 / ep.fps, axis=0)).max(axis=1)
+
+
+def active_window(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> tuple[int, int]:
+    """[start, stop) from the first to the last frame where the arm moves."""
+    idx = np.flatnonzero(normalized_speed(ep, ctx, cfg) >= cfg.idle_speed)
+    return (int(idx[0]), int(idx[-1]) + 1) if idx.size else (0, 0)
+
+
+def gripper_close_times(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> list[float]:
+    """Times (s) of each open -> closed transition of the commanded gripper.
+
+    Hysteresis: the gripper is "open" above `ctx.gripper_open_level`, "closed" below
+    `ctx.gripper_closed_level`, and a state counts only after it holds for `gripper_min_hold_s`.
+    """
+    g = gripper_index(ep)
+    if g is None or ep.length == 0 or not math.isfinite(ctx.gripper_open_level):
+        return []
+    sig = moving_average(ep.action[:, g], max(1, round(0.1 * ep.fps)))
+    hold = max(1, round(cfg.gripper_min_hold_s * ep.fps))
+    state, candidate, count, times = None, None, 0, []
+    for t, v in enumerate(sig):
+        s = "open" if v >= ctx.gripper_open_level else "closed" if v <= ctx.gripper_closed_level else None
+        if s is None or s == state:
+            candidate, count = (None, 0) if s == state else (candidate, count)
+            continue
+        candidate, count = s, (count + 1 if s == candidate else 1)
+        if count >= hold:
+            if state == "open" and s == "closed":
+                times.append((t - hold + 1) / ep.fps)
+            state, candidate, count = s, None, 0
+    return times
+
+
+# --- Dataset context --------------------------------------------------------------------------
+
+
+@dataclass
+class DatasetContext:
+    """Dataset-level numbers the checks need (none of them thresholds)."""
+
+    joint_scale: np.ndarray  # (D,) p0.5..p99.5 range of each joint over the dataset
+    gripper_closed_level: float
+    gripper_open_level: float
+    length_by_task: dict[str, tuple[float, float, int]]  # task -> (mean frames, std frames, n)
+    typical_closes_by_task: dict[str, int]
+
+    @classmethod
+    def from_episodes(
+        cls, episodes: Iterable[Episode], cfg: QCConfig | None = None, reference: Iterable[Episode] | None = None
+    ) -> DatasetContext:
+        """Joint ranges and gripper levels use every episode. Per-task length statistics and the
+        typical number of gripper closes use `reference` when given (for example the human demos
+        only); a task missing from the reference falls back to all of its episodes."""
+        cfg = cfg or QCConfig()
+        eps = list(episodes)
+        if not eps:
+            raise ValueError("no episodes")
+        ref = list(reference) if reference is not None else eps
+        state = np.concatenate([e.state for e in eps])
+        scale = np.maximum(np.percentile(state, 99.5, axis=0) - np.percentile(state, 0.5, axis=0), 1e-6)
+
+        g = gripper_index(eps[0])
+        closed = opened = NAN
+        if g is not None:
+            cmd = np.concatenate([e.action[:, g] for e in eps])
+            lo, hi = np.percentile(cmd, 5), np.percentile(cmd, 95)
+            span = max(hi - lo, 1e-6)
+            closed, opened = lo + cfg.gripper_closed_frac * span, lo + cfg.gripper_open_frac * span
+        ctx = cls(scale, float(closed), float(opened), {}, {})
+
+        by_task: dict[str, list[Episode]] = {}
+        for e in ref:
+            by_task.setdefault(e.task, []).append(e)
+        known = set(by_task)
+        for e in eps:
+            if e.task not in known:
+                by_task.setdefault(e.task, []).append(e)
+        for task, group in by_task.items():
+            lengths = np.array([e.length for e in group], dtype=float)
+            ctx.length_by_task[task] = (float(lengths.mean()), float(lengths.std()), len(group))
+            if g is not None:
+                counts = Counter(len(gripper_close_times(e, ctx, cfg)) for e in group)
+                # Most common count; a tie goes to the larger count (benefit of the doubt).
+                ctx.typical_closes_by_task[task] = max(counts.items(), key=lambda kv: (kv[1], kv[0]))[0]
+        return ctx
+
+
+# --- Joint-data checks (#11) ------------------------------------------------------------------
+
+
+def check_idle(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult:
+    """Share of frames where the arm is still, and the longest pause inside the motion.
+
+    Score `idle_share`; `details["idle_max_pause_s"]` fills the second column. Pauses touching the
+    start or end are getting ready or finishing, so only interior pauses count as hesitation.
+    Worst moment: the middle of the longest interior pause (else of the longest idle run).
+    """
+    idle = normalized_speed(ep, ctx, cfg) < cfg.idle_speed
+    share = float(idle.mean()) if idle.size else 0.0
+    all_runs = runs(idle)
+    min_len = round(cfg.pause_min_s * ep.fps)
+    interior = [(a, b) for a, b in all_runs if b - a >= min_len and a > 0 and b < ep.length]
+    longest = max(interior, key=lambda r: r[1] - r[0], default=None)
+    pause_s = (longest[1] - longest[0]) / ep.fps if longest else 0.0
+    th_share, th_pause = cfg.threshold("idle_share"), cfg.threshold("idle_max_pause_s")
+    anchor = longest or max(all_runs, key=lambda r: r[1] - r[0], default=None)
+    return CheckResult(
+        "idle",
+        "idle_share",
+        share,
+        share > th_share or pause_s > th_pause,
+        (anchor[0] + anchor[1]) / 2 / ep.fps if anchor else NAN,
+        {
+            "idle_max_pause_s": round(pause_s, 3),
+            "severity": max(_ratio(share, th_share), _ratio(pause_s, th_pause)),
+            "interior_pauses": len(interior),
+        },
+    )
+
+
+def check_jerk(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult:
+    """log10 of the mean squared jerk (third derivative) of range-normalized arm joints.
+
+    Measured over the active window only, so resting at the start or end does not dilute it.
+    The score is a log, so severity is 10 ** (score - threshold). Worst moment: peak smoothed jerk.
+    """
+    a, b = active_window(ep, ctx, cfg)
+    joints = body_joints(ep)
+    if b - a < 8 or not joints:
+        return CheckResult("jerk", "jerk", NAN, False, NAN, {"severity": NAN, "note": "too short to measure"})
+    dt = 1.0 / ep.fps
+    pos = ep.state[a:b, joints] / ctx.joint_scale[joints]
+    jerk = np.gradient(np.gradient(np.gradient(pos, dt, axis=0), dt, axis=0), dt, axis=0)
+    sq = np.sum(jerk**2, axis=1)
+    score = float(np.log10(np.mean(sq) + 1e-12))
+    peak = int(np.argmax(moving_average(sq, max(1, round(0.2 * ep.fps)))))
+    th = cfg.threshold("jerk")
+    return CheckResult("jerk", "jerk", score, score > th, (a + peak) / ep.fps, {"severity": float(10 ** (score - th))})
+
+
+def check_regrasp(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult:
+    """Gripper closes beyond the typical count for the episode's task.
+
+    A pick-and-place closes once; a second close is a re-grasp. "Typical" is the most common
+    close count among the task's reference episodes, so multi-grasp tasks are not penalized.
+    Worst moment: the first extra close.
+    """
+    if gripper_index(ep) is None:
+        return CheckResult("regrasp", "regrasps", NAN, False, NAN, {"severity": NAN, "note": "no gripper"})
+    times = gripper_close_times(ep, ctx, cfg)
+    typical = ctx.typical_closes_by_task.get(ep.task, len(times))
+    extra = max(0, len(times) - typical)
+    th = cfg.threshold("regrasps")
+    return CheckResult(
+        "regrasp",
+        "regrasps",
+        float(extra),
+        extra > th,
+        times[typical] if extra > 0 else NAN,
+        {"severity": extra / (th + 1), "closes": len(times), "typical_closes": typical},
+    )
+
+
+def check_length(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult:
+    """z-score of the episode's length among episodes of the same task; flags |z| > threshold.
+
+    Needs at least 3 episodes of the task, else z = 0. No single worst moment: t_sec is NaN.
+    """
+    mean, std, n = ctx.length_by_task.get(ep.task, (float(ep.length), 0.0, 1))
+    z = (ep.length - mean) / std if std > 0 and n >= 3 else 0.0
+    th = cfg.threshold("length_z")
+    return CheckResult(
+        "length", "length_z", float(z), abs(z) > th, NAN, {"severity": _ratio(abs(z), th), "task_mean_frames": mean}
+    )
+
+
+CHECKS: dict[str, Callable[[Episode, DatasetContext, QCConfig], CheckResult]] = {
+    "idle": check_idle,
+    "jerk": check_jerk,
+    "regrasp": check_regrasp,
+    "length": check_length,
+}
+
+
+def run_checks(ep: Episode, ctx: DatasetContext, cfg: QCConfig, skip: Iterable[str] = ()) -> dict[str, CheckResult]:
+    """Every check not in `skip`, in CHECK_NAMES order."""
+    skip = set(skip)
+    return {name: fn(ep, ctx, cfg) for name, fn in CHECKS.items() if name not in skip}

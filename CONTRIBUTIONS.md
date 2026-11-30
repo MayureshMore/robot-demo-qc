@@ -30,7 +30,9 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
 
 Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1).
 
-- Nothing merged yet.
+- **Joint-data checks** (#11, `zp/feat/joint-checks`): `demo_qc/checks.py` with the idle,
+  jerk, re-grasp and length checks returning `CheckResult` (I2), `DatasetContext` and
+  `QCConfig` (no thresholds in code), and tests on synthetic episodes in `tests/test_checks.py`.
 
 ## Shradha Pujari (SP) · @Shradhapujari
 
@@ -56,3 +58,4 @@ A PR that builds on code from `mm/chore/prototype-snapshot` adds a row here.
 | #2 | `demo_qc/load.py` | `Episode` fields (MM's own prototype code) | MM: added `source`, `label`, checks; video reader left for #3 |
 | #3 | `demo_qc/video.py`, `demo_qc/load.py` | `VideoSource` decoding and `DemoDataset` (MM's own prototype code) | MM: split reader from loader, `from_arrays` for tests, videos not downloaded by default |
 | #4 | `demo_qc/labels.py` | `draw_sample` (MM's own prototype code) | MM: row-order independent, no timestamp in the file, rerun checks instead of overwriting |
+| #11 (ZP) | `demo_qc/checks.py` | signal helpers, `DatasetContext`, idle/jerk/regrasp/length logic | ZP: schema `CheckResult` with severity in `details`, gripper and arm joints found by name, no default thresholds, length has no worst moment (NaN) |
