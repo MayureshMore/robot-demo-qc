@@ -122,3 +122,16 @@ through a reviewed PR by its real author.
 
 Proposed for `docs/plan.md` (not yet agreed): the shift report moves out of `report.py` into
 its own module `shift.py`, so ZP and SP never edit the same file.
+
+## 2026-11-29 · D10 · Protecting `main` without GitHub branch protection
+
+The repo is private under the `MayureshMore` account. GitHub refused branch protection on
+`main` (HTTP 403: it needs GitHub Pro or a public repo). Instead, `.githooks/pre-push` refuses
+any push that would update or delete `main`, checking every ref in the push. All work happens on
+one machine, so one installed hook covers every person. A pre-commit `pre-push` hook was not used:
+pre-commit checks only the first pushable ref and skips refs whose commits are already on the
+remote, so `git push origin <branch>:main` would get through.
+
+Limits: `git push --no-verify` skips the hook, and the GitHub web UI can still merge without an
+approval or green CI. Required review and required CI stay team rules until the repo gets
+branch protection (GitHub Pro, or a public repo).
