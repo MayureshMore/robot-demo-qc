@@ -76,7 +76,7 @@ class VideoSource(Protocol):
 - T1 ships `VideoSource` as a protocol plus an in-memory fake for tests; T2 ships the real
   PyAV + Hub implementation.
 
-### I2 · Check result (owner ZP, `demo_qc/checks.py`; used by MM)
+### I2 · Check result (type in `demo_qc/schema.py`; computed in `demo_qc/checks.py`, owner ZP; used by MM)
 
 ```python
 @dataclass
@@ -96,6 +96,9 @@ def run_checks(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> dict[str, Che
 - Thresholds live in `configs/thresholds.yaml`, never in code (D5, ZP to confirm).
 
 ### I3 · Scan CSV (writer ZP; contract in `demo_qc/schema.py`, owned by all three)
+
+Decided in T1 (#2): every shared type (`CheckResult`, `Draft`) and every file contract lives in
+`demo_qc/schema.py`, so `checks.py` and `issues.py` each keep a single owner.
 
 - The 22 columns in the README, in that order. Extra columns go after column 22 only, for
   example `<check>_flag` and `n_flags`. Readers select columns by name.
@@ -127,7 +130,7 @@ prompts_sha, tool_commit, created_at`
 - MM provides `attach_judge(scan_df, runs_df, setup, model) -> DataFrame`, which `scan` calls to
   fill the three judge columns.
 
-### I5 · Issue log (owner SP, `demo_qc/issues.py`, `issues.db`; used by MM and the app)
+### I5 · Issue log (owner SP, `demo_qc/issues.py`, `issues.db`; `Draft` type in `demo_qc/schema.py`; used by MM and the app)
 
 - One `issues` table with the columns in project-2-plan.md M4 (D8, SP to confirm).
 - `Draft(dataset, episode_index, t_sec, type, severity, source, description)`.

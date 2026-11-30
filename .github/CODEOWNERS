@@ -37,5 +37,10 @@
 /tests/test_shift*.py           @Shradhapujari
 /tests/test_app*.py             @Shradhapujari
 
+# Shared contracts and test helpers: a change needs every owner who uses them
+/demo_qc/schema.py              @MayureshMore @zeelpatel2 @Shradhapujari
+/demo_qc/testing.py             @MayureshMore @zeelpatel2 @Shradhapujari
+/tests/fixtures/                @MayureshMore @zeelpatel2 @Shradhapujari
+
 # Shared task: all three label the same 50 episodes
 /labels/                        @MayureshMore @zeelpatel2 @Shradhapujari
