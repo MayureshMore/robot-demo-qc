@@ -11,12 +11,16 @@ Done
 - `mm/chore/team-setup`: CLAUDE.md, plan with owners, CODEOWNERS, PR template, CONTRIBUTIONS,
   STATUS, this file, decisions, .gitignore, .env.example, pre-commit, CI, README skeleton.
 
+- Private repo `MayureshMore/robot-demo-qc` created; `main` and both branches pushed.
+- Setup PR opened: https://github.com/MayureshMore/robot-demo-qc/pull/1
+
 Next
-- MM: create the GitHub repo, push `main`, `mm/chore/team-setup` and
-  `mm/chore/prototype-snapshot`, open the setup PR, ask ZP or SP to review.
+- MM: add ZP and SP as collaborators so they can review PR 1 and CODEOWNERS can request them.
+- MM: decide labels, milestones and branch protection on `main`.
 - MM: write `docs/plan.md` and show it to the team before creating issues.
 - After the plan is approved: the interfaces PR first, then one branch per issue.
 
 Blockers
-- No remote yet, so nothing is pushed.
-- Placeholders: GitHub org, HF org, W&B team, ZP's git email.
+- PR 1 needs a reviewer who is a collaborator (ZP or SP).
+- Placeholders: HF org, W&B team, ZP's git email. GitHub: the repos live under the
+  `MayureshMore` account for now.
