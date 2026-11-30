@@ -679,7 +679,7 @@ def _scan_command(args: argparse.Namespace) -> int:
 
         sample, _ = read_sample(args.sample)
         chosen = sample if args.split is None else sample[sample["split"] == args.split]
-        targets = sorted(int(i) for i in chosen["episode_index"])
+        targets = None if args.all_episodes else sorted(int(i) for i in chosen["episode_index"])
         if args.exclude_split:
             exclude = {int(i) for i in sample.loc[sample["split"] == args.exclude_split, "episode_index"]}
     # Joint data for every episode (no video), so length and grasp statistics see the whole dataset.
@@ -722,6 +722,7 @@ def register(sub) -> None:
     s.add_argument("--sample", help="scan only the episodes of this sample file, e.g. configs/sample.yaml")
     s.add_argument("--split", choices=("tune", "test"), help="with --sample: only this split")
     s.add_argument("--exclude-split", help="keep this split of --sample out of the length/grasp reference")
+    s.add_argument("--all-episodes", action="store_true", help="with --sample: scan every episode anyway")
     s.add_argument("--no-video", action="store_true", help="skip the camera check (camera columns stay empty)")
     s.add_argument("--config", default=str(THRESHOLDS_PATH))
     s.add_argument("--out", help="scan CSV path (default: results/scan/<dataset name>.csv)")
