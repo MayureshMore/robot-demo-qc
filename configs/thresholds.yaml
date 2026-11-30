@@ -2,8 +2,11 @@
 # Rule: flag a score above its `percentile` over a profile's human reference demos, raised to
 # its floor. `demo-qc calibrate <repo_id> --profile <name>` measures and writes each profile.
 # What each `signal` setting means is documented on QCConfig in demo_qc/checks.py.
+# joint_limits: the calibrated range of LeRobot SO-100/SO-101 arms (arm joints -100..100,
+# gripper 0..100). Joints of other robots fall back to the range seen in the data.
 # Do not hand-edit `profiles`; re-run calibrate.
-rule: flag score > p{percentile} of the profile's human reference demos, raised to the floor
+rule: flag score > p{percentile} of the profile's human reference demos, raised to
+  the floor
 percentile: 95
 floors:
   idle_share: 0.1
@@ -28,5 +31,24 @@ signal:
   dark_brightness: 25.0
   tracking_lag: 1
   limit_margin_frac: 0.03
+  joint_limits:
+    shoulder_pan.pos:
+    - -100.0
+    - 100.0
+    shoulder_lift.pos:
+    - -100.0
+    - 100.0
+    elbow_flex.pos:
+    - -100.0
+    - 100.0
+    wrist_flex.pos:
+    - -100.0
+    - 100.0
+    wrist_roll.pos:
+    - -100.0
+    - 100.0
+    gripper.pos:
+    - 0.0
+    - 100.0
 default_profile: svla_so101
 profiles: {}
