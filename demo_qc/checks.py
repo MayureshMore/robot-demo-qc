@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from demo_qc.load import Episode
+from demo_qc.load import Episode, resolve_camera
 from demo_qc.schema import CheckResult
 
 NAN = math.nan
@@ -53,6 +53,20 @@ class QCConfig:
     gripper_open_frac: float = 0.35
     gripper_closed_frac: float = 0.20
     gripper_min_hold_s: float = 0.15
+    # Camera: frames sampled per episode, and what counts as frozen or dark.
+    camera_sample_fps: float = 2.0
+    camera_max_samples: int = 12
+    camera_max_side: int = 160
+    frozen_pixel_diff: float = 0.6  # mean |diff| on 0-255 below which two samples are identical
+    frozen_motion: float = 0.02  # ...while some arm joint moved more than this share of its range
+    dark_brightness: float = 25.0  # mean grey level on 0-255
+    cameras: list[str] | None = None  # None: every camera of the episode
+    # Tracking: compare action[t] with state[t + lag].
+    tracking_lag: int = 1
+    # Joint limits: per joint (lo, hi) from the YAML; joints not listed use the dataset's observed
+    # min and max. "Near a limit" is within `limit_margin_frac` of the joint's range.
+    joint_limits: dict[str, tuple[float, float]] | None = None
+    limit_margin_frac: float = 0.03
 
     def threshold(self, key: str) -> float:
         if key not in self.thresholds:
@@ -159,6 +173,10 @@ class DatasetContext:
     gripper_open_level: float
     length_by_task: dict[str, tuple[float, float, int]]  # task -> (mean frames, std frames, n)
     typical_closes_by_task: dict[str, int]
+    limit_lo: np.ndarray | None = None  # (D,) joint limits
+    limit_hi: np.ndarray | None = None
+    rest_at_lo: np.ndarray | None = None  # (D,) bool: the arm rests against this limit
+    rest_at_hi: np.ndarray | None = None
 
     @classmethod
     def from_episodes(
@@ -183,6 +201,19 @@ class DatasetContext:
             span = max(hi - lo, 1e-6)
             closed, opened = lo + cfg.gripper_closed_frac * span, lo + cfg.gripper_open_frac * span
         ctx = cls(scale, float(closed), float(opened), {}, {})
+
+        # Limits from the config where given, never narrower than what the data reached, so a
+        # wrong config entry cannot make every frame "near a limit".
+        lo, hi = state.min(axis=0), state.max(axis=0)
+        for j, name in enumerate(eps[0].joint_names):
+            if cfg.joint_limits and name in cfg.joint_limits:
+                lo[j], hi[j] = min(cfg.joint_limits[name][0], lo[j]), max(cfg.joint_limits[name][1], hi[j])
+        margin = cfg.limit_margin_frac * (hi - lo)
+        # Many arms rest folded against a hard stop (SO-101: shoulder_lift and elbow_flex). Sitting
+        # on the stop you rest on is not a strained pose, so that side of that joint is not counted.
+        rest = np.median(np.stack([e.state[0] for e in eps]), axis=0)
+        ctx.limit_lo, ctx.limit_hi = lo, hi
+        ctx.rest_at_lo, ctx.rest_at_hi = rest <= lo + margin, rest >= hi - margin
 
         by_task: dict[str, list[Episode]] = {}
         for e in ref:
@@ -296,11 +327,121 @@ def check_length(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult
     )
 
 
+# --- Camera, tracking and joint-limit checks (#12) ---------------------------------------------
+
+
+def check_camera(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult:
+    """Frozen frames (no pixel change while the arm moves) and dark frames; the worst camera wins.
+
+    Score `camera_frozen`: share of sampled steps where the arm moved but the image did not.
+    `details["camera_dark"]` fills the second column: share of samples darker than
+    `dark_brightness`. An unreadable video counts as fully frozen. Worst moment: the first frozen
+    sample (else the first dark one) of the worst camera. NaN everywhere when there is no video.
+    """
+    if ep.video is None or not ep.camera_keys:
+        return CheckResult("camera", "camera_frozen", NAN, False, NAN, {"camera_dark": NAN, "severity": NAN})
+    cams = [resolve_camera(c, ep.camera_keys) for c in cfg.cameras] if cfg.cameras else list(ep.camera_keys)
+    th_f, th_d = cfg.threshold("camera_frozen"), cfg.threshold("camera_dark")
+    n = int(np.clip(round(ep.duration * cfg.camera_sample_fps), 3, cfg.camera_max_samples))
+    times = np.linspace(0.0, ep.duration, n)
+    idx = np.clip(np.round(times * ep.fps).astype(int), 0, ep.length - 1)
+    joints = body_joints(ep)
+    pos = ep.state[idx][:, joints] / ctx.joint_scale[joints]
+    moved = np.abs(np.diff(pos, axis=0)).max(axis=1) > cfg.frozen_motion
+    worst = {"frozen": 0.0, "dark": 0.0, "severity": 0.0, "t": NAN}
+    per_cam = {}
+    for cam in cams:
+        short = cam.split(".")[-1]
+        try:
+            frames = ep.frames(times, camera=cam, max_side=cfg.camera_max_side)
+        except Exception as exc:  # an unreadable video is itself a camera problem
+            per_cam[short] = {"error": str(exc)[:200]}
+            worst.update(frozen=1.0, severity=math.inf, t=0.0)
+            continue
+        grey = np.stack([f.astype(np.float32).mean(axis=2) for f in frames])
+        frozen = (np.abs(np.diff(grey, axis=0)).mean(axis=(1, 2)) < cfg.frozen_pixel_diff) & moved
+        dark = grey.mean(axis=(1, 2)) < cfg.dark_brightness
+        f_share, d_share = float(frozen.sum() / max(moved.sum(), 1)), float(dark.mean())
+        per_cam[short] = {"frozen": round(f_share, 3), "dark": round(d_share, 3)}
+        sev = max(_ratio(f_share, th_f), _ratio(d_share, th_d))
+        if (frozen.any() or dark.any()) and sev >= worst["severity"]:
+            first = times[np.flatnonzero(frozen)[0] + 1] if frozen.any() else times[np.flatnonzero(dark)[0]]
+            worst["t"] = float(first)
+        worst.update(
+            severity=max(worst["severity"], sev), frozen=max(worst["frozen"], f_share), dark=max(worst["dark"], d_share)
+        )
+    return CheckResult(
+        "camera",
+        "camera_frozen",
+        worst["frozen"],
+        worst["frozen"] > th_f or worst["dark"] > th_d,
+        worst["t"],
+        {"camera_dark": worst["dark"], "severity": worst["severity"], "cameras": per_cam},
+    )
+
+
+def check_tracking(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult:
+    """Mean gap between the commanded action and the measured state `tracking_lag` frames later.
+
+    In % of each arm joint's range, over the active window. A follower that lags or misses its
+    target (calibration or motor fault) shows a large gap. Worst moment: peak smoothed gap.
+    """
+    lag, joints = cfg.tracking_lag, body_joints(ep)
+    a, b = active_window(ep, ctx, cfg)
+    b = min(b, ep.length - lag)
+    if b - a < 2 or not joints:
+        return CheckResult("tracking", "tracking_err", NAN, False, NAN, {"severity": NAN, "note": "too short"})
+    err = np.abs(ep.action[a:b, joints] - ep.state[a + lag : b + lag, joints]) / ctx.joint_scale[joints] * 100
+    score = float(err.mean())
+    peak = int(np.argmax(moving_average(err.max(axis=1), max(1, round(0.2 * ep.fps)))))
+    worst_joint = joints[int(np.argmax(err.mean(axis=0)))]
+    th = cfg.threshold("tracking_err")
+    return CheckResult(
+        "tracking",
+        "tracking_err",
+        score,
+        score > th,
+        (a + peak) / ep.fps,
+        {"severity": _ratio(score, th), "worst_joint": ep.joint_names[worst_joint]},
+    )
+
+
+def check_limits(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult:
+    """Share of moving frames where some arm joint is within the margin of a joint limit.
+
+    The side of a joint that the arm rests against is skipped (see `DatasetContext`).
+    Worst moment: the middle of the longest near-limit run.
+    """
+    a, b = active_window(ep, ctx, cfg)
+    joints = body_joints(ep)
+    if b - a < 1 or not joints:
+        return CheckResult("limits", "joint_limit_share", 0.0, False, NAN, {"severity": 0.0, "note": "no motion"})
+    lo, hi = ctx.limit_lo[joints], ctx.limit_hi[joints]
+    margin = cfg.limit_margin_frac * (hi - lo)
+    pos = ep.state[a:b, joints]
+    near = ((pos <= lo + margin) & ~ctx.rest_at_lo[joints]) | ((pos >= hi - margin) & ~ctx.rest_at_hi[joints])
+    any_near = near.any(axis=1)
+    share = float(any_near.mean())
+    longest = max(runs(any_near), key=lambda r: r[1] - r[0], default=None)
+    th = cfg.threshold("joint_limit_share")
+    return CheckResult(
+        "limits",
+        "joint_limit_share",
+        share,
+        share > th,
+        (a + (longest[0] + longest[1]) / 2) / ep.fps if longest else NAN,
+        {"severity": _ratio(share, th), "worst_joint": ep.joint_names[joints[int(np.argmax(near.mean(axis=0)))]]},
+    )
+
+
 CHECKS: dict[str, Callable[[Episode, DatasetContext, QCConfig], CheckResult]] = {
     "idle": check_idle,
     "jerk": check_jerk,
     "regrasp": check_regrasp,
     "length": check_length,
+    "camera": check_camera,
+    "tracking": check_tracking,
+    "limits": check_limits,
 }
 
 
