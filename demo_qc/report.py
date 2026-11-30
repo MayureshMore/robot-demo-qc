@@ -189,7 +189,7 @@ def render_html(
             except Exception as exc:  # no video for this episode: keep the row, skip the strip
                 strip = f'<p class="muted">No frames: {_esc(str(exc)[:120])}</p>'
             strips.append(
-                f"<h3>Episode {int(r['episode_index'])} <span class='muted'>· {_esc(r['flags'])}</span></h3>{strip}"
+                f"<h3>Episode {int(r['episode_index'])} <span class='muted'>· {_esc(r['flags'].replace(';', ', '))}</span></h3>{strip}"
             )
 
     th_rows = "".join(
