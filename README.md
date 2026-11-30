@@ -81,6 +81,13 @@ pre-commit install
 ```
 
 ```bash
+ln -sf ../../.githooks/pre-push .git/hooks/pre-push
+```
+
+The second command installs a guard that refuses any push to `main`; `main` changes only through
+a reviewed pull request (decision D10).
+
+```bash
 pre-commit run --all-files
 ```
 
