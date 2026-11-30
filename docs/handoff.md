@@ -22,7 +22,10 @@ Done
 
 Next
 - ZP and SP: accept the repo invitations; one of them reviews PR 1.
-- MM: write `docs/plan.md` and show it to the team before creating issues.
+- `docs/plan.md` drafted on `mm/docs/plan` (stacked on the setup branch): weeks, interfaces
+  I1–I9, issues T1–T23 with owners, acceptance criteria and blockers. Not approved yet.
+- MM, ZP, SP: approve or change `docs/plan.md`, including the five decisions in its section 5.
+  Then MM creates the issues with gh and assigns them.
 - After the plan is approved: the interfaces PR first, then one branch per issue.
 
 Blockers
