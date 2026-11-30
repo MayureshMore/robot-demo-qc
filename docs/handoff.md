@@ -38,6 +38,10 @@ Done
   `results/judge/armnet__armnetbench_v01_lerobot_so101/`: `runs.jsonl`, `cost_time.{md,csv}` and
   `tune_prompts.{md,csv}`, from the new `scripts/judge_cost_time.py` and
   `scripts/judge_tune_scores.py`. 87 tests pass.
+- T8 (#9) code on `mm/feat/evaluation-report` (worktree `../robot-demo-qc-t8`), stacked on #32:
+  `demo-qc evaluate`, `scripts/evaluate.py`, `scripts/update_readme.py`; 86 tests pass. Real numbers
+  wait on ZP's scan of the sample (#14) and the label files (#22–#24).
+  MM's own labels (#22) are MM's to make, blind.
 
 Next
 - MM, ZP, SP: once #5 is merged, label your 50 episodes (#22–#24) with `demo-qc label`.
