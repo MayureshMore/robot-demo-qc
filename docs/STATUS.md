@@ -7,22 +7,25 @@ Updated by the lead (MM) before the weekly sync.
 ### Done
 - M0 dataset checks recorded in `docs/decisions.md` (D1–D4).
 - Prototype of all modules kept for reference on `mm/chore/prototype-snapshot` (D9).
-- Team setup on `mm/chore/team-setup`: rules, owners, review routing, PR template, pre-commit, CI.
+- Private repo `MayureshMore/robot-demo-qc`; setup PR #1 open with CI green.
+- GitHub labels and milestones M0–M5; `main` guarded by a local pre-push hook (D10).
+- `docs/plan.md` approved by MM; issues #2–#24 created with owners, acceptance criteria and
+  blocked-by links.
 
 ### Next
-- MM: create the GitHub repo, push, open the setup PR.
-- `docs/plan.md` approved by MM; issues #2–#24 created. ZP and SP review the interfaces in
-  T1 (#2).
-- MM: interfaces PR (scan CSV columns, check result, issue table, module layout), reviewed by
-  ZP and SP. It is the first PR after setup.
-- ZP: M1 rule checks once the interfaces PR is merged.
-- SP: M4 issue log once the interfaces PR is merged.
-- All: label the same 50 episodes.
+- ZP and SP: accept the repo invitations; one of them reviews PR #1.
+- MM: assign ZP's and SP's issues once they accept; merge PR #1; open the plan PR.
+- MM: T1 interfaces (#2), reviewed by ZP and SP; it settles the five decisions in the plan.
+- After T1: MM T2, T5, T7 (#3, #6, #8); ZP T10, T11 (#11, #12); SP T15, T16 (#16, #17).
+- All: label the same 50 episodes once the labeling app (#5) is in.
 
 ### Blockers
-- No GitHub repo yet. GitHub org, HF org and W&B team are placeholders in CLAUDE.md.
-- ZP's git email (GitHub noreply address) is needed before ZP's first commit on this machine.
-- CODEOWNERS requests reviews only from collaborators with write access.
+- ZP's and SP's invitations are pending, so PR #1 has no reviewer and their issues are
+  unassigned.
+- HF org and W&B team are placeholders in CLAUDE.md. ZP's git email is needed before ZP's
+  first commit on this machine.
+- No GitHub branch protection on a private repo without Pro: review and CI on `main` are team
+  rules only (D10).
 
 ### Risks
 - Camera checks read frames from the Hub with range requests; a first try on ArmnetBench was
