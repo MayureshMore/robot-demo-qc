@@ -44,6 +44,10 @@ Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1).
 - **Scan** (#14, `zp/feat/scan`): `demo-qc scan` writing the scan CSV (22 contract columns, then
   `n_flags`, `t_<check>` and `profile`), `scripts/scan_armnet.py`, the `armnet_teleop` profile,
   and the scans in `results/scan/` (the 192-episode sample for #9 and all 2,499 episodes).
+- **HTML report and README section** (#15, `zp/feat/html-report`): `demo_qc/report.py`
+  (flags-per-check chart, worst 10 episodes, thumbnail strips with the worst moment outlined),
+  `demo-qc scan --html`, the example in `examples/svla_so101_pickplace/`, and the M1 README
+  section with the length-check caveat.
 
 ## Shradha Pujari (SP) · @Shradhapujari
 
@@ -71,3 +75,4 @@ A PR that builds on code from `mm/chore/prototype-snapshot` adds a row here.
 | #4 | `demo_qc/labels.py` | `draw_sample` (MM's own prototype code) | MM: row-order independent, no timestamp in the file, rerun checks instead of overwriting |
 | #11 (ZP) | `demo_qc/checks.py` | signal helpers, `DatasetContext`, idle/jerk/regrasp/length logic | ZP: schema `CheckResult` with severity in `details`, gripper and arm joints found by name, no default thresholds, length has no worst moment (NaN) |
 | #12 (ZP) | `demo_qc/checks.py` | camera sampling, frozen/dark rule, tracking lag, rest-pose exclusion for limits | ZP: no built-in robot limit table (limits come from the config or the data), worst moment of the worst camera |
+| #15 (ZP) | `demo_qc/report.py` | inline SVG bar chart, base64 JPEG thumbnails, worst frame swapped into the strip | ZP: no jinja2, worst 10 ranked by flags then severity from the CSV, shift report left to SP |

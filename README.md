@@ -49,6 +49,48 @@ Exact units and value sets are pinned in the interfaces PR.
 | 21 | `scanned_at` | When the row was written |
 | 22 | `tool_commit` | Git commit of the tool that wrote the row |
 
+## Rule checks and the scan report (M1, Zeel Patel)
+
+Seven checks score every episode from its joint data and video. Each one gives a score, a flag
+and the episode time of its worst moment (`demo_qc/checks.py`).
+
+| Check | Score | What it catches |
+|---|---|---|
+| Idle time | share of frames where no arm joint moves, and the longest pause inside the motion | hesitation, pauses over 1 s |
+| Jerkiness | log10 mean squared jerk (third derivative) of range-normalized arm joints | shaky, uneven motion |
+| Re-grasps | gripper closes beyond the most common count for the task | failed or repeated grasps |
+| Length outlier | z-score of episode length within its task | episodes far too short or long |
+| Frozen/dark camera | sampled frames that do not change while the arm moves, or are dark | camera dropouts, lighting |
+| Tracking error | mean gap between the commanded action and the next measured state, % of joint range | calibration or motor faults |
+| Joint limits | share of moving frames with a joint near its limit (not the stop it rests on) | strained poses |
+
+Thresholds are not in code. Each is the 95th percentile of its score on a profile's human demos,
+raised to a floor where that percentile is degenerate, kept in `configs/thresholds.yaml`
+(decisions D5 and D14). To set thresholds for a new robot or dataset:
+
+```bash
+demo-qc calibrate lerobot/svla_so101_pickplace --profile svla_so101 --revision f641879e22172be7e8161d5e6c1503c2d2feb657
+```
+
+To scan a dataset and write the scan CSV and the HTML report:
+
+```bash
+demo-qc scan lerobot/svla_so101_pickplace --revision f641879e22172be7e8161d5e6c1503c2d2feb657 --html report.html
+```
+
+`--sample configs/sample.yaml --split test` scans only the evaluation sample, and `--no-video`
+skips the camera check (its columns stay empty). The report shows episodes flagged per check,
+the 10 worst episodes and, for each, six frames with the worst moment outlined. Example:
+[examples/svla_so101_pickplace/report.html](examples/svla_so101_pickplace/report.html).
+
+A p95 rule flags about 5% of the reference demos per check by construction, so flags on human
+demos are expected, not errors.
+
+**Caveat on ArmnetBench: the length check is confounded.** ArmnetBench trims successful and
+suboptimal episodes at the end but not failures (D1). So `length` flags failures partly because
+of how the dataset was cut, not because of the demo. The evaluation therefore reports "any rule
+flag" and "any flag except length" separately.
+
 ## Results
 
 Every table here is copied from `results/` by a script. Nobody types numbers into this file.
@@ -124,3 +166,8 @@ Each owner adds entries for their own workstream.
   MP4 per camera, so episode time 0 is not file time 0. Fix: add the episode's
   `from_timestamp` in one place, the video reader, and give every caller episode-relative
   times (D3).
+- **M1 (ZP): every joint looked "near its limit".** With no limits configured, the joint-limit
+  check used each joint's own extremes in the data as its limits, so ordinary motion at the end
+  of a joint's travel counted as strained. Fix: the SO-100/SO-101 calibrated range (arm joints
+  -100..100, gripper 0..100) goes in `configs/thresholds.yaml`; other robots still fall back to
+  the data range (D14).
