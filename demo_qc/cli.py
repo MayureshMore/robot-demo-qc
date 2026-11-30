@@ -9,7 +9,10 @@ from __future__ import annotations
 import argparse
 import importlib
 import importlib.util
+import os
+import re
 import sys
+from pathlib import Path
 
 from demo_qc import __version__
 
@@ -35,6 +38,32 @@ def _stub(command: str, owner: str, issue: int):
     return run
 
 
+def load_env_file(path: str | Path = ".env") -> list[str]:
+    """Set variables from a KEY=VALUE file (such as ANTHROPIC_API_KEY) that are not set already.
+
+    Returns the names it set, never the values. Blank values are skipped, so a copy of
+    .env.example sets nothing. The file is git-ignored; keys never go on a command line.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return []
+    names = []
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[len("export ") :].lstrip()
+        key, sep, value = line.partition("=")
+        key, value = key.strip(), value.strip()
+        if not sep or line.startswith("#") or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            continue
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        if value and key not in os.environ:
+            os.environ[key] = value
+            names.append(key)
+    return names
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="demo-qc", description="Score robot demo episodes, judge task success, and log issues with clips."
@@ -55,6 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_env_file()
     parser = build_parser()
     args = parser.parse_args(argv)
     if not hasattr(args, "func"):
