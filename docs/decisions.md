@@ -140,6 +140,11 @@ Limits: `git push --no-verify` skips the hook, and the GitHub web UI can still m
 approval or green CI. Required review and required CI stay team rules until the repo gets
 branch protection (GitHub Pro, or a public repo).
 
+Amended 2026-11-30: MM made the repo public, and `main` now has GitHub branch protection: a pull
+request with 1 approval (stale approvals dismissed), the three CI checks (`Lint and format`,
+`Secret scan`, `Tests`) passing, rules applied to admins, no force-push, no deletion. The local
+pre-push hook stays as a second guard on this machine.
+
 ## 2026-11-30 · D11 · LeRobot is optional; CI runs without PyTorch
 
 Decides plan section 5, item 4. Only opening a dataset needs LeRobot (`DemoDataset`,
