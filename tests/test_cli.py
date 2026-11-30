@@ -1,3 +1,4 @@
+import argparse
 import sys
 import types
 
@@ -6,13 +7,16 @@ import pytest
 from demo_qc import cli
 
 
-def test_help_lists_every_planned_command(capsys):
+def test_help_lists_every_planned_command_and_stubs_name_their_issue(capsys):
+    sub = next(a for a in cli.build_parser()._actions if isinstance(a, argparse._SubParsersAction))
     with pytest.raises(SystemExit):
         cli.main(["--help"])
     out = capsys.readouterr().out
     for _, _, commands in cli.PLANNED:
         for name, _, issue in commands:
-            assert name in out and f"#{issue}" in out
+            assert name in sub.choices and name in out
+            if sub.choices[name].get_default("func").__qualname__.startswith("_stub"):
+                assert f"#{issue}" in out
 
 
 def test_stub_names_its_issue_and_owner(capsys):
