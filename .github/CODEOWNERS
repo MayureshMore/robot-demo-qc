@@ -1,0 +1,41 @@
+# Reviews are requested from the owner of every path a PR touches.
+# The last matching pattern wins. Owners need write access to the repo for this to work.
+
+# Lead (MM): everything not listed below, including repo setup, docs and CI
+*                               @MayureshMore
+
+# MM: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3)
+/demo_qc/load.py                @MayureshMore
+/demo_qc/provenance.py          @MayureshMore
+/demo_qc/judge.py               @MayureshMore
+/demo_qc/labels.py              @MayureshMore
+/demo_qc/evaluate.py            @MayureshMore
+/demo_qc/cli.py                 @MayureshMore
+/configs/judge_prompts.yaml     @MayureshMore
+/configs/sample.yaml            @MayureshMore
+/scripts/                       @MayureshMore
+/notebooks/                     @MayureshMore
+/tests/test_load*.py            @MayureshMore
+/tests/test_judge*.py           @MayureshMore
+/tests/test_evaluate*.py        @MayureshMore
+
+# ZP: rule-based checks, thresholds, scan CSV and HTML report (M1)
+/demo_qc/checks.py              @zeelpatel2
+/demo_qc/report.py              @zeelpatel2
+/configs/thresholds.yaml        @zeelpatel2
+/tests/test_checks*.py          @zeelpatel2
+/tests/test_report*.py          @zeelpatel2
+
+# SP: issue log, clips, shift report, Gradio Space (M4, M5)
+/demo_qc/issues.py              @Shradhapujari
+/demo_qc/clips.py               @Shradhapujari
+/demo_qc/shift.py               @Shradhapujari
+/demo_qc/app.py                 @Shradhapujari
+/space/                         @Shradhapujari
+/tests/test_issues*.py          @Shradhapujari
+/tests/test_clips*.py           @Shradhapujari
+/tests/test_shift*.py           @Shradhapujari
+/tests/test_app*.py             @Shradhapujari
+
+# Shared task: all three label the same 50 episodes
+/labels/                        @MayureshMore @zeelpatel2 @Shradhapujari
