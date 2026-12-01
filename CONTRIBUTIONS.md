@@ -44,6 +44,10 @@ Workstream: issue log, clips, shift report, Gradio Space (M4, M5).
   `+faststart`, frame rate from frame times, odd sizes cropped to even) and `write_screenshot`
   (JPEG via PyAV's mjpeg encoder); `.partial`-then-rename writes that leave nothing behind on
   failure; 16 tests, including a clip from a packed v3.0 MP4.
+- **T17 issue drafts** (#18, `sp/feat/issue-drafts`): `drafts_from_scan` (rule drafts per
+  flagged check, judge drafts per judge failure from runs for one setup or from the scan),
+  `materialize` (clip and screenshot first, then the row; already-logged drafts skipped before
+  encoding) and `demo-qc issues draft`; 13 tests, including draft → list → resolve end to end.
 
 ## Shared task: 50 own labels
 

@@ -2,6 +2,25 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-11-30 · driver: SP (#18)
+
+Done
+- T17 issue drafts (#18) on `sp/feat/issue-drafts`: branched from `sp/feat/clips` with
+  `sp/feat/issue-log` merged in (both needed). `drafts_from_scan`, `materialize`,
+  `demo-qc issues draft`; 13 tests in `tests/test_issue_drafts.py`; full suite 91 passed,
+  1 skipped (network); pre-commit clean.
+- H.264 on CI: present (PR #34's Tests job ran the H.264 test: 60 passed, 1 skipped = network).
+
+Next
+- SP: push and open the PR (base `sp/feat/clips`; it shows the #16 commits until #35 merges).
+- SP: a real run of `demo-qc issues draft` needs ZP's scan (#14) and the `[lerobot]` extra; not
+  done yet.
+- SP: #19 shift report.
+
+Open for MM (in the PR)
+- Judge non-answers are not issues; D6 counts them as failures for metrics only.
+- The scan CSV has one `worst_t_sec` per episode, so all rule issues of an episode share it.
+
 ## 2026-11-30 · driver: SP (#16)
 
 Done
