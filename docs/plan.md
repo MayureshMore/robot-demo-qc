@@ -3,6 +3,8 @@
 Status: **approved by MM on 2026-11-29; issues created** (#2–#24). ZP and SP confirm the
 interfaces when they review T1 (#2). The scope and milestones come from [project-2-plan.md](project-2-plan.md);
 this file adds the order, the interfaces between workstreams, and the issue list.
+Updated on 2026-12-01 after SP's review of #25: I3–I6 and the test fixtures now match the code
+on the open PRs, and sections 4 and 5 are current.
 
 | Workstream | Owner | Milestones | Branch prefix |
 |---|---|---|---|
@@ -97,6 +99,10 @@ def run_checks(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> dict[str, Che
 
 - The 22 columns in the README, in that order. Extra columns go after column 22 only, for
   example `<check>_flag` and `n_flags`. Readers select columns by name.
+- `worst_t_sec` is one time per episode. Per-check times `t_idle` … `t_limits` follow after
+  column 22, in `CHECK_NAMES` order, NaN when a check has no single moment. ZP adds them in
+  T10 (#11) as `CHECK_TIME_COLUMNS` in `schema.py`, next to `CHECK_COLUMNS` (score column
+  first, then the check's extra columns).
 - `flags`: check names joined by `;` in the I2 order; empty string when nothing flagged.
 - `label`: the operator's `success_class` (`successful`, `failure`, `suboptimal`) or empty.
 - `judge_setup`, `judge_verdict`, `judge_reason`: empty unless `scan` is given judge runs (I4).
@@ -106,7 +112,8 @@ def run_checks(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> dict[str, Che
 
 ### I4 · Judge runs (owner MM, `results/judge/<dataset-slug>/runs.jsonl`; used by SP and ZP)
 
-One JSON object per line per (episode, setup, model), append-only:
+One JSON object per line per attempt, append-only. The key is (episode, setup, model,
+`prompts_sha`); readers take the last record per key:
 
 `dataset, revision, episode_index, setup, backend, model, verdict, confidence, reason,
 n_calls, n_images, input_tokens, output_tokens, cost_usd, latency_s, error, split,
@@ -114,7 +121,9 @@ prompts_sha, tool_commit, created_at`
 
 - `setup` is `last`, `key3`, `even8` or `skeptic`. `split` is `tune` or `test`.
 - `verdict` is `success`, `failure` or `null`. Evaluation counts `null` as failure (D6).
-- A rerun skips (episode, setup, model) rows that already exist.
+- A rerun skips keys that already have a final answer (a verdict, a refusal or an unparseable
+  reply). A network or frame error is retried on the next run and appends a new record. A new
+  version of `configs/judge_prompts.yaml` (a new `prompts_sha`) is judged afresh.
 - MM provides `attach_judge(scan_df, runs_df, setup, model) -> DataFrame`, which `scan` calls to
   fill the three judge columns.
 
@@ -122,9 +131,11 @@ prompts_sha, tool_commit, created_at`
 
 - One `issues` table with the columns in project-2-plan.md M4 (D8, SP to confirm).
 - `Draft(dataset, episode_index, t_sec, type, severity, source, description)`.
-- `drafts_from_scan(scan_df, runs_df | None) -> list[Draft]`: one draft per flagged check
-  (`type` = check name, `t_sec` = that check's worst moment) and one per judge failure
-  (`t_sec` = the last frame).
+- `drafts_from_scan(scan_df, runs_df | None, setup, model) -> list[Draft]`: one draft per
+  flagged check and one per judge failure. A rule draft has `type` = check name and `t_sec` =
+  the check's own time (`t_<check>`, I3) if the scan has it, else `worst_t_sec`, else the
+  episode's end (`length_s`). A judge draft uses one setup and one model, the last record per
+  episode (I4), and `t_sec` = the episode's end.
 - Media files: `media/<dataset-slug>/<issue key>.mp4` and `.jpg`. `media/` and `*.db` are
   git-ignored.
 
@@ -133,7 +144,14 @@ prompts_sha, tool_commit, created_at`
 ```python
 def clip_window(t_sec: float, duration_s: float, before: float = 5.0, after: float = 5.0) -> tuple[float, float]: ...
 def write_clip(
-    video: VideoSource, ep_index: int, camera: str, t_start: float, t_end: float, out_path: Path
+    video: VideoSource,
+    ep_index: int,
+    camera: str,
+    t_start: float,
+    t_end: float,
+    out_path: Path,
+    *,
+    codec: str | None = None,  # H.264 by default; tests may pass another encoder
 ) -> Path: ...
 def write_screenshot(video: VideoSource, ep_index: int, camera: str, t_sec: float, out_path: Path) -> Path: ...
 ```
@@ -170,9 +188,12 @@ sections into the README markers. Nobody types numbers into the README.
 
 ### Test fixtures (owner MM, in T1)
 
-`tests/conftest.py`: `make_episode(...)` builds synthetic episodes, a fake `VideoSource`
-serves numbered frames, and `fixture_scan.csv` is a valid scan CSV. ZP and SP can test
-everything without downloading a dataset.
+`demo_qc/testing.py`: `make_episode(...)` builds synthetic episodes, and `FakeVideo` is an
+in-memory `VideoSource` whose frames encode their frame number (`frame_number`).
+`tests/fixtures/scan.csv` is a valid scan CSV and `tests/fixtures/runs.jsonl` a valid judge-runs
+file. For a real encoded file, `tests/conftest.py` has `packed_video` (added in #38): one MP4
+packed like LeRobot v3.0 with two episodes. ZP and SP can test everything without
+downloading a dataset.
 
 ## 3. Issues
 
@@ -211,7 +232,7 @@ blocker is open.
 |---|---|---|---|---|
 | T15 | Issue log: SQLite table, add/list/status/resolve, integrity check | M4 | No row without its clip and screenshot; re-drafting is idempotent; `issues check` lists missing media; decision entry confirming or replacing D8 | T1 |
 | T16 | Clips and screenshots | M4 | ±5 s clamped to the episode; H.264 that a browser plays; correct frames on a packed fixture video; atomic writes | T1 |
-| T17 | `issues draft` from scan CSV and judge runs | M4 | Drafts from `fixture_scan.csv` and a fixture `runs.jsonl`; `issues list`, `resolve --note` work end to end | T15, T16 |
+| T17 | `issues draft` from scan CSV and judge runs | M4 | Drafts from `tests/fixtures/scan.csv` and `tests/fixtures/runs.jsonl`; `issues list`, `resolve --note` work end to end | T15, T16 |
 | T18 | Shift report | M4 | `demo-qc report shift --since <time>` writes the Markdown in project-2-plan.md M4; example in `examples/` | T17 |
 | T19 | Gradio app | M5 | Pick an episode; see check scores, judge verdict and reason, and the clip | T17 |
 | T20 | Hugging Face Space, README GIF, 60–90 s video, README section | M5 | Space runs on published data; GIF and video in the README; README section for M4/M5 | T19, T8 |
@@ -226,7 +247,7 @@ blocker is open.
 
 ## 4. What can start now and what waits
 
-- **Now:** ZP or SP reviews PR #1. MM starts T1 as soon as PR #1 merges.
+- **Done:** PR #1 merged on 2026-12-01 after ZP's review. T1 is PR #26.
 - **After T1:** T2, T5 and T7 (MM); T10 and T11 (ZP); T15 and T16 (SP), all in parallel.
 - **After T2:** T3, then T4 and T21–T23; T12 (ZP).
 - **Longest chain:** T1 → T2 → T3 → T4 → labels (T21–T23) → T8 → T20.
@@ -238,7 +259,14 @@ blocker is open.
 1. Move the shift report into its own module `shift.py` (SP), out of `report.py` (ZP)? (D9)
 2. The CLI `register()` pattern in I8, so `cli.py` is not edited by three people.
 3. Label values: three operator classes, as in I7.
-4. CI installs LeRobot from T2 on. It pulls in PyTorch, so CI may need the CPU-only build; T2
-   decides and records it.
+4. CI and LeRobot: settled in T2 by D11. LeRobot is optional, and CI runs without PyTorch.
 5. ZP and SP each decide whether to start from their part of `mm/chore/prototype-snapshot`
    (credited in `CONTRIBUTIONS.md`) or write it fresh.
+6. Open: issue severity across checks. Severity from the score column alone ranks a dark
+   camera at 0, since the camera check's score column is `camera_frozen`, and the scales
+   differ between checks (jerk vs. judge confidence). MM and ZP settle it, for example the
+   worse of the two camera values or score ÷ threshold, before SP changes #36 (raised by SP
+   on #26 and #39).
+
+SP's answers (review of #25, 2026-12-01): 1 yes, done in #39 with a decisions entry; 2 yes;
+3 agreed; 5 wrote T15–T19 fresh, with two prototype ideas credited in `CONTRIBUTIONS.md`.
