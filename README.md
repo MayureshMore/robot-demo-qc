@@ -16,11 +16,10 @@ credited to whoever did it ([CONTRIBUTIONS.md](CONTRIBUTIONS.md)).
 
 | Workstream | Owner | Milestones |
 |---|---|---|
-| Rule-based checks, thresholds, scan CSV and HTML report | Shradha Pujari (@Shradhapujari) | M1 |
 | Evaluation results, judge error analysis, integration run and P1 hand-off | Shradha Pujari (@Shradhapujari) | M3 |
 | Issue log, clips, shift report, Gradio Space | Shradha Pujari (@Shradhapujari) | M4, M5 |
+| Rule-based checks, thresholds, scan CSV and HTML report | Zeel Patel (@zeelpatel2) | M1 |
 | Setup, loader, VLM judge and judge runs, metrics, evaluation code (built; upkeep and reviews) | Mayuresh More (@MayureshMore) | M0, M2 |
-| Reviews | Zeel Patel (@zeelpatel2) | |
 | 50 own labels (shared) | all three, independently | M2 |
 
 ## Scan CSV schema (interface contract)

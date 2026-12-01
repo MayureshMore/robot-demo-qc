@@ -1,6 +1,6 @@
 # Reviews are requested from the owner of every path a PR touches.
 # The last matching pattern wins. Owners need write access to the repo for this to work.
-# Owners since decision D15 (docs/decisions.md): SP leads and owns the remaining work.
+# Owners since decision D15 (docs/decisions.md): SP leads and takes over MM's remaining work.
 
 # Lead (SP): everything not listed below, including docs, CI and the paper
 *                               @Shradhapujari
@@ -27,12 +27,12 @@
 /notebooks/                     @Shradhapujari @MayureshMore
 /tests/test_evaluate*.py        @Shradhapujari @MayureshMore
 
-# SP: rule-based checks, thresholds, scan CSV and HTML report (M1, from ZP by D15)
-/demo_qc/checks.py              @Shradhapujari
-/demo_qc/report.py              @Shradhapujari
-/configs/thresholds.yaml        @Shradhapujari
-/tests/test_checks*.py          @Shradhapujari
-/tests/test_report*.py          @Shradhapujari
+# ZP: rule-based checks, thresholds, scan CSV and HTML report (M1)
+/demo_qc/checks.py              @zeelpatel2
+/demo_qc/report.py              @zeelpatel2
+/configs/thresholds.yaml        @zeelpatel2
+/tests/test_checks*.py          @zeelpatel2
+/tests/test_report*.py          @zeelpatel2
 
 # SP: issue log, clips, shift report, Gradio Space (M4, M5)
 /demo_qc/issues.py              @Shradhapujari

@@ -19,9 +19,9 @@ MM is the lead: scope, `docs/decisions.md`, merges. Each owner writes the design
 README section for their part. The tasks, interfaces between the parts and GitHub issues are in
 `docs/plan.md`.
 
-**Changed by D15 (2026-12-01):** SP is the lead and owns all remaining work: M1 (from ZP), the M3
-results and integration (from MM), M4 and M5, and the paper's first draft. MM keeps up the code
-MM built; ZP labels and reviews. The milestone owners below are as first planned.
+**Changed by D15 (2026-12-01):** SP is the lead and takes over MM's remaining work: the M3
+results and integration, plus M4, M5 and the paper's first draft. ZP keeps M1. MM keeps up the
+code MM built. The milestone owners below are as first planned.
 
 ### Changes since this plan was written
 1. Clips and screenshots are cut with PyAV's bundled FFmpeg (`libdav1d` decode, `libx264`

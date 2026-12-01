@@ -22,26 +22,29 @@ Done
 - 97 tests pass at the top of the stack (`mm/fix/atomic-write-and-fixtures`).
 - Replies to SP's reviews posted on #25, #26 and #27; updated rebase steps for her five branches
   posted on #34.
-- D15 proposed on `mm/docs/restructure-sp` (on #38): SP becomes P2 lead and takes over all
-  remaining work (M1 from ZP; T8 results, T9, `attach_judge` and new judge experiments from MM;
-  the paper's first draft). CLAUDE.md, CODEOWNERS, README, plan, CONTRIBUTIONS and the PR
-  template match it.
+- D15 proposed in #41 (`mm/docs/restructure-sp`, on #38): SP becomes P2 lead and takes over
+  MM's remaining work (T8 results, T9, `attach_judge`, new judge experiments, the paper's first
+  draft). Revised the same day after ZP's comment on #41: ZP has M1 built on local `zp/`
+  branches, so M1 (#11–#15) stays with ZP. CLAUDE.md, CODEOWNERS, README, plan, CONTRIBUTIONS
+  and the PR template match it.
 
 Next
-- ZP and SP: review the D15 PR. It takes effect when both approve; until then nothing changes.
-- After D15 takes effect, MM: reassign #9, #10 and #11–#15 to SP (labels `owner:sp`), add
-  `attach_judge` to #14, create issues for T24–T26, and copy the P2 row and its note in
-  CLAUDE.md to the other three repos through their PRs.
+- ZP and SP: review #41. It takes effect when both approve; until then nothing changes.
+- ZP: push the `zp/` branches and open the M1 PRs (#11–#15).
+- After D15 takes effect, MM: reassign #9 and #10 to SP (label `owner:sp`), create issues for
+  T24–T26, and copy the P2 row and its note in CLAUDE.md to the other three repos through
+  their PRs.
 - SP: re-review #27, and approve #25 if the plan changes cover the review. Rebase #34–#36, #39
   and #40 onto the new stack (updated steps on #34).
-- Issue severity across checks (plan section 5, item 6): SP's once D15 takes effect; until
-  then MM and ZP.
+- Issue severity across checks (plan section 5, item 6): SP and ZP once D15 takes effect;
+  until then MM and ZP.
 - Reviews of SP's #35, #36, #39 and #40 (MM or ZP).
 - Still open from 2026-11-30: label 50 episodes once #5 merges; close #7 once #32 merges.
 
 Blockers
 - #25 still needs an approval; nothing reaches `main` until it has one.
-- D15 needs ZP's agreement: it moves ZP's P2 workstream to SP.
+- D15 needs both approvals on #41. ZP agreed in a comment to everything except moving M1, and
+  the revision leaves M1 with ZP.
 
 ## 2026-11-30 · driver: MM
 
