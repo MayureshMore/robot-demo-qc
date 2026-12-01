@@ -66,6 +66,20 @@ def test_iter_range_gives_episode_relative_times(video):
     assert got == [(0.5, 25), (0.6, 26), (0.7, 27), (0.8, 28)]
 
 
+def test_iter_range_stops_at_the_episode_end(video):
+    # Episode 1's first frame (file frame 20) sits at exactly episode 0's to_timestamp.
+    assert [grey_index(f) for _, f in video.iter_range(0, CAM, 1.5, 9.0)] == [15, 16, 17, 18, 19]
+    assert [round(t, 2) for t, _ in video.iter_range(0, CAM, 1.8, 2.0)] == [1.8, 1.9]
+    assert [grey_index(f) for _, f in video.iter_range(1, CAM, 1.5, 9.0)] == [35, 36, 37, 38, 39]
+
+
+def test_a_nan_time_names_the_episode(video):
+    with pytest.raises(ValueError, match="episode 0, .* position 1 is NaN"):
+        video.frames(0, CAM, [0.5, float("nan")])
+    with pytest.raises(ValueError, match="episode 1, .* position 0 is NaN"):
+        next(video.iter_range(1, CAM, float("nan"), 1.0))
+
+
 def test_max_side_scales_down(video):
     (frame,) = video.frames(0, CAM, [0.0], max_side=32)
     assert frame.shape == (24, 32, 3)

@@ -101,6 +101,7 @@ class PackedVideo:
         """
         if len(times) == 0:
             return []
+        _require_times(ep_index, camera, times)
         t0, t_end = self._span(ep_index, camera)
         half = 0.5 / self.fps
         order = np.argsort(times, kind="stable")
@@ -137,11 +138,14 @@ class PackedVideo:
     ) -> Iterator[tuple[float, np.ndarray]]:
         """(episode-relative time, frame) for every frame with t_start <= time <= t_end.
 
+        Stops at the episode's last frame, one frame before `to_timestamp`: the next episode's
+        first frame sits at exactly `to_timestamp` and is never returned.
         The file stays locked until the iteration ends or the iterator is closed.
         """
+        _require_times(ep_index, camera, (t_start, t_end))
         t0, ep_end = self._span(ep_index, camera)
         half = 0.5 / self.fps
-        a, b = t0 + max(t_start, 0.0), min(t0 + t_end, ep_end - half)
+        a, b = t0 + max(t_start, 0.0), min(t0 + t_end, ep_end - 1.0 / self.fps)
         entry = self._acquire(ep_index, camera)
         try:
             tb = float(entry.container.streams.video[0].time_base)
@@ -192,6 +196,13 @@ class _OpenFile:
         if self.handle is not None:
             self.handle.close()
         self.container = self.handle = None
+
+
+def _require_times(ep_index: int, camera: str, times: Sequence[float]) -> None:
+    """Raise on a NaN time, naming the episode, rather than failing later inside `seek`."""
+    bad = [i for i, t in enumerate(times) if np.isnan(float(t))]
+    if bad:
+        raise ValueError(f"episode {ep_index}, camera {camera}: time at position {bad[0]} is NaN")
 
 
 def _to_rgb(frame, max_side: int | None) -> np.ndarray:
