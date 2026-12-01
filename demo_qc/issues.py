@@ -1,0 +1,92 @@
+"""Issue log (I5): one SQLite table of issues, each with a clip and a screenshot (decision D8).
+
+A row is written only when its clip and screenshot exist and are non-empty. Rule and judge
+issues are unique per (dataset, episode_index, type, source), enforced by a partial unique
+index, so drafting the same scan twice adds nothing. Relative media paths are relative to the
+database's folder, so the database and `media/` can move together.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from contextlib import closing
+from datetime import UTC, datetime
+from pathlib import Path
+
+from demo_qc.schema import ISSUE_COLUMNS, ISSUE_SOURCES, ISSUE_STATUSES, Draft
+
+_SCHEMA = f"""
+CREATE TABLE IF NOT EXISTS issues (
+    id INTEGER PRIMARY KEY,
+    dataset TEXT NOT NULL,
+    episode_index INTEGER NOT NULL,
+    t_sec REAL NOT NULL,
+    type TEXT NOT NULL,
+    severity REAL,
+    source TEXT NOT NULL CHECK (source IN {ISSUE_SOURCES}),
+    description TEXT NOT NULL,
+    clip_path TEXT NOT NULL,
+    screenshot_path TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN {ISSUE_STATUSES}),
+    created_at TEXT NOT NULL,
+    resolved_at TEXT,
+    resolution_note TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_issue_per_check
+    ON issues (dataset, episode_index, type, source) WHERE source != 'human';
+"""
+
+
+class MediaMissing(RuntimeError):
+    """An issue's clip or screenshot is missing or empty."""
+
+
+def now() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class IssueLog:
+    def __init__(self, db_path: str | Path) -> None:
+        self.path = Path(db_path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._db() as db:
+            db.executescript(_SCHEMA)
+
+    def _db(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.path)
+        db.row_factory = sqlite3.Row
+        return db
+
+    def _run(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
+        with closing(self._db()) as db, db:  # inner `db`: commit on success, roll back on error
+            return db.execute(sql, params)
+
+    def media_ok(self, path: str | Path) -> bool:
+        p = self.path.parent / path  # an absolute `path` wins over the folder
+        return p.is_file() and p.stat().st_size > 0
+
+    def add(self, draft: Draft, clip_path: str | Path, screenshot_path: str | Path) -> int | None:
+        """Insert an open issue; its id, or None when this rule/judge issue is already logged."""
+        for what, p in (("clip", clip_path), ("screenshot", screenshot_path)):
+            if not self.media_ok(p):
+                raise MediaMissing(f"{what} missing or empty: {p}")
+        cur = self._run(
+            "INSERT OR IGNORE INTO issues (dataset, episode_index, t_sec, type, severity, source, description,"
+            " clip_path, screenshot_path, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (draft.dataset, draft.episode_index, draft.t_sec, draft.type, draft.severity, draft.source,
+             draft.description, str(clip_path), str(screenshot_path), now()),
+        )  # fmt: skip
+        return cur.lastrowid if cur.rowcount else None
+
+    def list(self, status: str | None = None) -> list[dict]:
+        sql, params = f"SELECT {', '.join(ISSUE_COLUMNS)} FROM issues", ()
+        if status is not None:
+            sql, params = sql + " WHERE status = ?", (status,)
+        with closing(self._db()) as db:
+            return [dict(r) for r in db.execute(sql + " ORDER BY id", params)]
+
+    def resolve(self, issue_id: int, note: str) -> None:
+        self._run(
+            "UPDATE issues SET status = 'resolved', resolved_at = ?, resolution_note = ? WHERE id = ?",
+            (now(), note, issue_id),
+        )
