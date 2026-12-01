@@ -1,50 +1,23 @@
-"""PackedVideo on a real MP4 laid out like LeRobot v3.0: two episodes back to back in one file."""
+"""PackedVideo on a real MP4 laid out like LeRobot v3.0: two episodes back to back in one file.
 
-import av
-import numpy as np
-import pandas as pd
+The file comes from the shared `packed_video` fixture in tests/conftest.py.
+"""
+
 import pytest
 
 from demo_qc.load import VideoSource
-from demo_qc.video import PackedVideo
+from demo_qc.testing import FRONT as CAM
+from demo_qc.testing import grey_index
 
-CAM = "observation.images.front"
-FPS = 10
-STEP = 6  # frame i is solid grey i * STEP, so a test can tell which frame it got
-
-
-def grey_index(frame: np.ndarray) -> int:
-    return round(float(frame.mean()) / STEP)
+# `CAM`, `grey_index` and the `video` fixture stay importable from here for tests that still
+# import them from this module (tests/test_clips.py on PR #34). New tests use `packed_video`.
+__all__ = ["CAM", "grey_index", "video"]
 
 
 @pytest.fixture
-def video(tmp_path) -> PackedVideo:
-    rel = f"videos/{CAM}/chunk-000/file-000.mp4"
-    path = tmp_path / rel
-    path.parent.mkdir(parents=True)
-    with av.open(str(path), "w") as out:
-        stream = out.add_stream("mpeg4", rate=FPS)  # FFmpeg's own encoder: present in every PyAV build
-        stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
-        stream.gop_size = 5
-        # At the default bit rate grey levels drift by up to 4.7 (measured), too close to STEP / 2.
-        stream.bit_rate = 2_000_000
-        for i in range(40):  # episode 0: frames 0-19, episode 1: frames 20-39
-            img = np.full((48, 64, 3), i * STEP, np.uint8)
-            for pkt in stream.encode(av.VideoFrame.from_ndarray(img, format="rgb24")):
-                out.mux(pkt)
-        for pkt in stream.encode():
-            out.mux(pkt)
-    meta = pd.DataFrame(
-        {
-            "episode_index": [0, 1],
-            f"videos/{CAM}/chunk_index": [0, 0],
-            f"videos/{CAM}/file_index": [0, 0],
-            f"videos/{CAM}/from_timestamp": [0.0, 2.0],
-            f"videos/{CAM}/to_timestamp": [2.0, 4.0],
-        }
-    )
-    template = "videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4"
-    return PackedVideo("local/test", meta, template, FPS, root=tmp_path)
+def video(packed_video):
+    """The shared `packed_video` fixture under this module's older name."""
+    return packed_video
 
 
 def test_is_a_video_source(video):
