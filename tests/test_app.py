@@ -64,3 +64,15 @@ def test_resolved_issues_are_listed_but_not_played(db):
 def test_without_an_issue_log_there_are_no_issues_or_clips():
     view = AppData.load(SCAN).view(1)
     assert view.issues == [] and view.clip is None
+
+
+def test_build_app_starts_on_the_first_flagged_episode(db):
+    gr = pytest.importorskip("gradio")
+    from demo_qc.app import build_app
+
+    demo = build_app(AppData.load(SCAN, db))
+    assert isinstance(demo, gr.Blocks)
+    picker = next(c for c in demo.blocks.values() if isinstance(c, gr.Dropdown))
+    assert picker.value == 1  # episode 0 has no flags
+    video = next(c for c in demo.blocks.values() if isinstance(c, gr.Video))
+    assert video.value is not None

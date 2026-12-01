@@ -69,3 +69,29 @@ class AppData:
         worst_open = next((i for i in mine if i["status"] != "resolved"), None)
         clip = str(self.media_root / worst_open["clip_path"]) if worst_open else None
         return EpisodeView(scores, verdict, [[i[h] for h in ISSUE_HEADERS] for i in mine], clip)
+
+
+def build_app(data: AppData):
+    """The Gradio page. Starts on the first flagged episode."""
+    import gradio as gr
+
+    choices = data.choices()
+    flagged = [ep for label, ep in choices if not label.endswith("no flags")]
+    first = (flagged or [ep for _, ep in choices])[0]
+    start = data.view(first)
+
+    def show(ep: int):
+        v = data.view(int(ep))
+        return v.scores, v.verdict, v.issues, v.clip
+
+    with gr.Blocks(title="robot-demo-qc") as demo:
+        gr.Markdown("# robot-demo-qc\nPick an episode: rule-check scores, the judge's verdict, and the issue clip.")
+        picker = gr.Dropdown(choices=choices, value=first, label="Episode")
+        with gr.Row():
+            with gr.Column():
+                verdict = gr.Markdown(start.verdict)
+                scores = gr.Dataframe(start.scores, headers=SCORE_HEADERS, label="Check scores", interactive=False)
+            clip = gr.Video(start.clip, label="Clip of the worst open issue", interactive=False)
+        issues = gr.Dataframe(start.issues, headers=ISSUE_HEADERS, label="Issues", interactive=False)
+        picker.change(show, inputs=picker, outputs=[scores, verdict, issues, clip])
+    return demo
