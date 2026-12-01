@@ -2,6 +2,24 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-11-30 · driver: SP
+
+Done
+- T16 clips and screenshots (#17) on `sp/feat/clips`, branched from `mm/feat/loader`:
+  `clip_window`, `write_clip`, `write_screenshot` in `demo_qc/clips.py`; 16 tests in
+  `tests/test_clips.py`; full suite 60 passed, 1 skipped (network); pre-commit clean.
+- H.264 on macOS: `libx264` present. On CI (Linux PyAV wheel): TODO(measure) on the first CI run.
+  If CI has no H.264 encoder, the H.264 test skips and the other clip tests use `mpeg4`.
+
+Next
+- SP: push `sp/feat/clips`, open the PR from SP's account (base `mm/feat/loader`), read the CI
+  result for the H.264 test.
+- SP: review #1, #25, #26; then #16 issue log (D8 entry first).
+
+Blockers
+- None for #17. Note for #26 reviewers: `schema._atomic_write` leaves `<name>.partial` behind
+  when the write fails; `clips.py` cleans it up itself. Worth fixing once in `schema.py`.
+
 ## 2026-11-30 · driver: MM
 
 Done

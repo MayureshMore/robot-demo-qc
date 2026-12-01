@@ -34,7 +34,11 @@ Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1).
 
 Workstream: issue log, clips, shift report, Gradio Space (M4, M5).
 
-- Nothing merged yet.
+- **T16 clips and screenshots** (#17, `sp/feat/clips`): `demo_qc/clips.py` with `clip_window`
+  (±5 s clamped to the episode; no time = the end), `write_clip` (H.264 MP4, yuv420p,
+  `+faststart`, frame rate from frame times, odd sizes cropped to even) and `write_screenshot`
+  (JPEG via PyAV's mjpeg encoder); `.partial`-then-rename writes that leave nothing behind on
+  failure; 16 tests, including a clip from a packed v3.0 MP4.
 
 ## Shared task: 50 own labels
 
@@ -53,3 +57,4 @@ A PR that builds on code from `mm/chore/prototype-snapshot` adds a row here.
 | #2 | `demo_qc/provenance.py` | `tool_commit`, `config_hash` (MM's own prototype code) | MM: added `stamp()`; 'unknown' outside git |
 | #2 | `demo_qc/load.py` | `Episode` fields (MM's own prototype code) | MM: added `source`, `label`, checks; video reader left for #3 |
 | #3 | `demo_qc/video.py`, `demo_qc/load.py` | `VideoSource` decoding and `DemoDataset` (MM's own prototype code) | MM: split reader from loader, `from_arrays` for tests, videos not downloaded by default |
+| #17 | `demo_qc/clips.py` | Ideas only: the H.264 encoder fallback list and "no time = episode end" (code written fresh, tests first) | SP: `codec=` for CI without H.264, JPEG without Pillow, failed writes remove `.partial`, frame rate from frame times |
