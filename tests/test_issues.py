@@ -120,3 +120,14 @@ def test_an_unknown_id_is_an_error(log, action):
 def test_list_rejects_an_unknown_status(log):
     with pytest.raises(ValueError, match="status"):
         log.list(status="closed")
+
+
+def test_check_lists_issues_whose_media_went_missing_or_empty(log, media, tmp_path):
+    (tmp_path / "media" / "b.mp4").write_bytes(b"clip")
+    (tmp_path / "media" / "b.jpg").write_bytes(b"shot")
+    ok = log.add(draft(), *media)
+    gone = log.add(draft(type="jerk"), "media/b.mp4", "media/b.jpg")
+    assert log.check() == []
+    (tmp_path / "media" / "b.jpg").unlink()
+    (tmp_path / "media" / "a.mp4").write_bytes(b"")
+    assert sorted(r["id"] for r in log.check()) == sorted([ok, gone])

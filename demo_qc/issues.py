@@ -87,6 +87,10 @@ class IssueLog:
         with closing(self._db()) as db:
             return [dict(r) for r in db.execute(sql + " ORDER BY id", params)]
 
+    def check(self) -> list[dict]:
+        """Issues whose clip or screenshot is missing or empty."""
+        return [r for r in self.list() if not (self.media_ok(r["clip_path"]) and self.media_ok(r["screenshot_path"]))]
+
     def start(self, issue_id: int) -> None:
         self._move(issue_id, "status = 'in_progress'", ())
 
