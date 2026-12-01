@@ -148,3 +148,42 @@ def test_cli_draft_refuses_a_scan_with_several_datasets(tmp_path, capsys):
     scan.to_csv(tmp_path / "scan.csv", index=False)
     assert main(["issues", "draft", str(tmp_path / "scan.csv"), "--db", str(tmp_path / "x.db")]) == 2
     assert "one dataset" in capsys.readouterr().err
+
+
+@pytest.fixture
+def two_models(runs):
+    """The fixture runs plus a newer even8 run of episode 1 by another model that says success."""
+    other = runs[(runs.episode_index == 1) & (runs.setup == "even8")].assign(
+        model="qwen2.5vl:7b", verdict="success", created_at="2026-12-01T00:00:00Z"
+    )
+    return __import__("pandas").concat([runs, other], ignore_index=True)
+
+
+def test_runs_with_several_models_need_a_model(scan, two_models):
+    with pytest.raises(ValueError, match="model"):
+        drafts_from_scan(scan, two_models, setup="even8")
+
+
+def test_judge_failures_use_only_the_chosen_model(scan, two_models):
+    judge = [d for d in drafts_from_scan(scan, two_models, setup="even8", model="mock") if d.source == "judge"]
+    assert [(d.episode_index, d.description) for d in judge] == [
+        (1, "Judge (even8, mock): The cube is still on the table in the last frame.")
+    ]
+    assert [
+        d for d in drafts_from_scan(scan, two_models, setup="even8", model="qwen2.5vl:7b") if d.source == "judge"
+    ] == []
+
+
+def test_cli_draft_needs_model_when_runs_hold_several(scan, two_models, video, tmp_path, monkeypatch, capsys):
+    from demo_qc import issues
+    from demo_qc.cli import main
+
+    monkeypatch.setattr(issues, "_open_video", lambda repo_id, revision, root: (video, [FRONT]))
+    runs_path = tmp_path / "runs.jsonl"
+    two_models.to_json(runs_path, orient="records", lines=True)
+    args = ["issues", "draft", str(FIXTURES / "scan.csv"), "--runs", str(runs_path), "--setup", "even8",
+            "--db", str(tmp_path / "issues.db"), "--media", str(tmp_path / "media")]  # fmt: skip
+    assert main(args) == 2
+    assert "model" in capsys.readouterr().err
+    assert main([*args, "--model", "mock"]) == 0
+    assert "6 new issues" in capsys.readouterr().out

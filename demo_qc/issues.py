@@ -125,13 +125,17 @@ CHECK_COLUMNS = {
 }  # fmt: skip
 
 
-def drafts_from_scan(scan: pd.DataFrame, runs: pd.DataFrame | None = None, setup: str | None = None) -> list[Draft]:
+def drafts_from_scan(
+    scan: pd.DataFrame, runs: pd.DataFrame | None = None, setup: str | None = None, model: str | None = None
+) -> list[Draft]:
     """One rule draft per flagged check, one judge draft per judge failure.
 
     The scan CSV has one worst moment per episode, so every rule draft of an episode points at
     it (or at the episode's end when it has none). A judge failure points at the end. Judge
-    verdicts come from `runs` for `setup` (the latest run per episode), or else from the scan's
-    judge columns. A judge non-answer is not an issue: it says nothing about the demo.
+    verdicts come from `runs` for one `setup` and one `model` (each required when the runs hold
+    several), taking the latest run per episode: a retry or a newer prompt version (I4) wins.
+    Without `runs` they come from the scan's judge columns. A judge non-answer is not an issue:
+    it says nothing about the demo.
     """
     drafts = []
     for row in scan.to_dict("records"):
@@ -145,27 +149,34 @@ def drafts_from_scan(scan: pd.DataFrame, runs: pd.DataFrame | None = None, setup
             shown = ", ".join(f"{c}={v:g}" for c, v in values.items())
             drafts.append(Draft(row["dataset"], int(row["episode_index"]), t, check, severity, "rule",
                                 f"{check} flagged" + (f": {shown}" if shown else "")))  # fmt: skip
-    for row in _judge_failures(scan, runs, setup):
+    for row in _judge_failures(scan, runs, setup, model):
+        who = row["setup"] + (f", {row['model']}" if row.get("model") else "")
         drafts.append(Draft(row["dataset"], int(row["episode_index"]), row["length_s"], "judge_failure",
-                            row["confidence"], "judge", f"Judge ({row['setup']}): {row['reason']}"))  # fmt: skip
+                            row["confidence"], "judge", f"Judge ({who}): {row['reason']}"))  # fmt: skip
     return drafts
 
 
-def _judge_failures(scan: pd.DataFrame, runs: pd.DataFrame | None, setup: str | None) -> list[dict]:
+def _judge_failures(scan: pd.DataFrame, runs: pd.DataFrame | None, setup: str | None, model: str | None) -> list[dict]:
     lengths = scan[["dataset", "episode_index", "length_s"]]
     if runs is None:
         j = scan.rename(columns={"judge_setup": "setup", "judge_verdict": "verdict", "judge_reason": "reason"})
         j = j.assign(confidence=None)
     else:
-        if setup is None:
-            setups = sorted(runs["setup"].dropna().unique())
-            if len(setups) != 1:
-                raise ValueError(f"runs hold several judge setups {setups}; choose one with setup=")
-            setup = setups[0]
-        j = runs[runs["setup"] == setup].sort_values("created_at")
+        j = _only(runs, "setup", setup)
+        j = _only(j, "model", model).sort_values("created_at")
         j = j.drop_duplicates(["dataset", "episode_index"], keep="last").merge(lengths, on=["dataset", "episode_index"])
     j = j[j["verdict"] == "failure"]
     return [{**r, "confidence": r["confidence"] if pd.notna(r["confidence"]) else None} for r in j.to_dict("records")]
+
+
+def _only(runs: pd.DataFrame, column: str, value: str | None) -> pd.DataFrame:
+    """The runs whose `column` is `value`; with no value, the runs must hold just one."""
+    if value is None:
+        values = sorted(runs[column].dropna().unique())
+        if len(values) > 1:
+            raise ValueError(f"runs hold several judge {column}s {values}; choose one with {column}=")
+        return runs
+    return runs[runs[column] == value]
 
 
 def materialize(
@@ -210,6 +221,7 @@ def register(subparsers) -> None:
     dr.add_argument("scan", help="scan CSV from demo-qc scan")
     dr.add_argument("--runs", help="judge runs.jsonl; default: the scan's judge columns")
     dr.add_argument("--setup", help="judge setup to use from --runs (needed when it holds several)")
+    dr.add_argument("--model", help="judge model to use from --runs (needed when it holds several)")
     dr.add_argument("--media", default="media", help="folder for clips and screenshots (default: media)")
     dr.add_argument("--camera", help="camera key or suffix (default: a third-person view)")
     dr.add_argument("--revision", help="dataset revision (commit, tag or branch) the scan used")
@@ -246,7 +258,7 @@ def _draft(a: argparse.Namespace) -> None:
     datasets = scan["dataset"].unique()
     if len(datasets) != 1:
         raise ValueError(f"a scan CSV for issues must hold one dataset, got {sorted(datasets)}")
-    drafts = drafts_from_scan(scan, read_runs(a.runs) if a.runs else None, a.setup)
+    drafts = drafts_from_scan(scan, read_runs(a.runs) if a.runs else None, a.setup, a.model)
     video, cameras = _open_video(datasets[0], a.revision, a.root)
     durations = dict(zip(scan["episode_index"], scan["length_s"], strict=True))
     ids = materialize(IssueLog(a.db), drafts, video, resolve_camera(a.camera, cameras), a.media, durations)
