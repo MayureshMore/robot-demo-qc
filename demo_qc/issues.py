@@ -8,7 +8,9 @@ database's folder, so the database and `media/` can move together.
 
 from __future__ import annotations
 
+import argparse
 import sqlite3
+import sys
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
@@ -106,3 +108,46 @@ class IssueLog:
             if db.execute("SELECT 1 FROM issues WHERE id = ?", (issue_id,)).fetchone() is None:
                 raise KeyError(f"no issue {issue_id}")
             raise ValueError(f"issue {issue_id} is already resolved")
+
+
+# CLI (I8): demo-qc issues list | start | resolve | check. `draft` arrives with #18.
+
+
+def register(subparsers) -> None:
+    p = subparsers.add_parser("issues", help="Draft, list and resolve issues with clips")
+    sub = p.add_subparsers(dest="issues_command", metavar="<action>", required=True)
+    db = argparse.ArgumentParser(add_help=False)
+    db.add_argument("--db", default="issues.db", help="issue database (default: issues.db)")
+
+    ls = sub.add_parser("list", parents=[db], help="List issues, one per line, tab-separated")
+    ls.add_argument("--status", choices=ISSUE_STATUSES)
+    ls.set_defaults(func=lambda a: _print(IssueLog(a.db).list(a.status)) or 0)
+
+    st = sub.add_parser("start", parents=[db], help="Mark an issue in progress")
+    st.add_argument("id", type=int)
+    st.set_defaults(func=lambda a: _guard(lambda: IssueLog(a.db).start(a.id)))
+
+    rs = sub.add_parser("resolve", parents=[db], help="Resolve an issue with a note")
+    rs.add_argument("id", type=int)
+    rs.add_argument("--note", required=True)
+    rs.set_defaults(func=lambda a: _guard(lambda: IssueLog(a.db).resolve(a.id, a.note)))
+
+    ck = sub.add_parser("check", parents=[db], help="List issues whose clip or screenshot is missing; exit 1 if any")
+    ck.set_defaults(func=lambda a: _print(bad := IssueLog(a.db).check()) or int(bool(bad)))
+
+
+_SHOWN = ("id", "status", "dataset", "episode_index", "t_sec", "type", "source", "description")
+
+
+def _print(rows: list[dict]) -> None:
+    for r in rows:
+        print("\t".join(str(r[c]) for c in _SHOWN))
+
+
+def _guard(action) -> int:
+    try:
+        action()
+    except (KeyError, ValueError) as e:
+        print(f"demo-qc issues: {e.args[0]}", file=sys.stderr)
+        return 2
+    return 0

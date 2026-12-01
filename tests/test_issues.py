@@ -131,3 +131,33 @@ def test_check_lists_issues_whose_media_went_missing_or_empty(log, media, tmp_pa
     (tmp_path / "media" / "b.jpg").unlink()
     (tmp_path / "media" / "a.mp4").write_bytes(b"")
     assert sorted(r["id"] for r in log.check()) == sorted([ok, gone])
+
+
+def test_cli_list_start_resolve_check(log, media, tmp_path, capsys):
+    from demo_qc.cli import main
+
+    db = str(tmp_path / "issues.db")
+    issue_id = log.add(draft(description="Idle for 3.2 s"), *media)
+    assert main(["issues", "list", "--db", db]) == 0
+    out = capsys.readouterr().out
+    assert f"{issue_id}\topen\tfixture/demo\t1\t12.3\tidle\trule\tIdle for 3.2 s" in out
+
+    assert main(["issues", "start", str(issue_id), "--db", db]) == 0
+    assert main(["issues", "resolve", str(issue_id), "--note", "re-recorded", "--db", db]) == 0
+    capsys.readouterr()
+    assert main(["issues", "list", "--status", "open", "--db", db]) == 0
+    assert capsys.readouterr().out == ""
+    assert log.list()[0]["resolution_note"] == "re-recorded"
+
+    assert main(["issues", "check", "--db", db]) == 0
+    (tmp_path / media[0]).unlink()
+    assert main(["issues", "check", "--db", db]) == 1
+    assert f"{issue_id}\t" in capsys.readouterr().out
+
+
+def test_cli_errors_exit_2_with_a_message(log, media, tmp_path, capsys):
+    from demo_qc.cli import main
+
+    db = str(tmp_path / "issues.db")
+    assert main(["issues", "resolve", "99", "--note", "x", "--db", db]) == 2
+    assert "no issue 99" in capsys.readouterr().err

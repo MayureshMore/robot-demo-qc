@@ -10,9 +10,11 @@ def test_help_lists_every_planned_command(capsys):
     with pytest.raises(SystemExit):
         cli.main(["--help"])
     out = capsys.readouterr().out
-    for _, _, commands in cli.PLANNED:
+    for module, _, commands in cli.PLANNED:
+        built = cli.importlib.util.find_spec(module) and hasattr(cli.importlib.import_module(module), "register")
         for name, _, issue in commands:
-            assert name in out and f"#{issue}" in out
+            assert name in out
+            assert built or f"#{issue}" in out  # a stub names its issue; a real module replaces it
 
 
 def test_stub_names_its_issue_and_owner(capsys):
