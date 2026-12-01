@@ -83,3 +83,40 @@ def test_human_issues_are_never_deduplicated(log, media):
 def test_absolute_media_paths_work_from_anywhere(log, tmp_path, media):
     clip, shot = (str(tmp_path / p) for p in media)
     assert log.add(draft(), clip, shot) is not None
+
+
+def test_status_moves_open_to_in_progress_to_resolved(log, media):
+    issue_id = log.add(draft(), *media)
+    log.start(issue_id)
+    assert [r["id"] for r in log.list(status="in_progress")] == [issue_id]
+    log.resolve(issue_id, "re-recorded the demo")
+    (row,) = log.list(status="resolved")
+    assert row["resolution_note"] == "re-recorded the demo"
+    assert row["resolved_at"].endswith("Z")
+    assert log.list(status="open") == []
+
+
+def test_an_open_issue_can_be_resolved_directly(log, media):
+    issue_id = log.add(draft(), *media)
+    log.resolve(issue_id, "false alarm")
+    assert log.list(status="resolved")[0]["id"] == issue_id
+
+
+@pytest.mark.parametrize("action", ["start", "resolve"])
+def test_a_resolved_issue_cannot_be_started_or_resolved_again(log, media, action):
+    issue_id = log.add(draft(), *media)
+    log.resolve(issue_id, "done")
+    with pytest.raises(ValueError, match="already resolved"):
+        log.start(issue_id) if action == "start" else log.resolve(issue_id, "again")
+    assert log.list()[0]["resolution_note"] == "done"
+
+
+@pytest.mark.parametrize("action", ["start", "resolve"])
+def test_an_unknown_id_is_an_error(log, action):
+    with pytest.raises(KeyError, match="no issue 99"):
+        log.start(99) if action == "start" else log.resolve(99, "x")
+
+
+def test_list_rejects_an_unknown_status(log):
+    with pytest.raises(ValueError, match="status"):
+        log.list(status="closed")

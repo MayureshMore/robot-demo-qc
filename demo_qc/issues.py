@@ -81,12 +81,24 @@ class IssueLog:
     def list(self, status: str | None = None) -> list[dict]:
         sql, params = f"SELECT {', '.join(ISSUE_COLUMNS)} FROM issues", ()
         if status is not None:
+            if status not in ISSUE_STATUSES:
+                raise ValueError(f"status must be one of {ISSUE_STATUSES}, got {status!r}")
             sql, params = sql + " WHERE status = ?", (status,)
         with closing(self._db()) as db:
             return [dict(r) for r in db.execute(sql + " ORDER BY id", params)]
 
+    def start(self, issue_id: int) -> None:
+        self._move(issue_id, "status = 'in_progress'", ())
+
     def resolve(self, issue_id: int, note: str) -> None:
-        self._run(
-            "UPDATE issues SET status = 'resolved', resolved_at = ?, resolution_note = ? WHERE id = ?",
-            (now(), note, issue_id),
-        )
+        self._move(issue_id, "status = 'resolved', resolved_at = ?, resolution_note = ?", (now(), note))
+
+    def _move(self, issue_id: int, assignments: str, params: tuple) -> None:
+        """Apply `assignments` to an issue that is not resolved yet."""
+        with closing(self._db()) as db, db:
+            sql = f"UPDATE issues SET {assignments} WHERE id = ? AND status != 'resolved'"
+            if db.execute(sql, (*params, issue_id)).rowcount:
+                return
+            if db.execute("SELECT 1 FROM issues WHERE id = ?", (issue_id,)).fetchone() is None:
+                raise KeyError(f"no issue {issue_id}")
+            raise ValueError(f"issue {issue_id} is already resolved")
