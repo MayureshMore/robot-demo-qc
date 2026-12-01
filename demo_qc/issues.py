@@ -20,8 +20,8 @@ from pathlib import Path
 import pandas as pd
 
 from demo_qc.clips import clip_window, write_clip, write_screenshot
-from demo_qc.load import VideoSource
-from demo_qc.schema import ISSUE_COLUMNS, ISSUE_SOURCES, ISSUE_STATUSES, Draft
+from demo_qc.load import VideoSource, resolve_camera
+from demo_qc.schema import ISSUE_COLUMNS, ISSUE_SOURCES, ISSUE_STATUSES, Draft, read_runs, read_scan
 
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS issues (
@@ -197,7 +197,7 @@ def materialize(
     return ids
 
 
-# CLI (I8): demo-qc issues list | start | resolve | check. `draft` arrives with #18.
+# CLI (I8): demo-qc issues draft | list | start | resolve | check.
 
 
 def register(subparsers) -> None:
@@ -205,6 +205,16 @@ def register(subparsers) -> None:
     sub = p.add_subparsers(dest="issues_command", metavar="<action>", required=True)
     db = argparse.ArgumentParser(add_help=False)
     db.add_argument("--db", default="issues.db", help="issue database (default: issues.db)")
+
+    dr = sub.add_parser("draft", parents=[db], help="Turn a scan CSV (and judge runs) into issues with clips")
+    dr.add_argument("scan", help="scan CSV from demo-qc scan")
+    dr.add_argument("--runs", help="judge runs.jsonl; default: the scan's judge columns")
+    dr.add_argument("--setup", help="judge setup to use from --runs (needed when it holds several)")
+    dr.add_argument("--media", default="media", help="folder for clips and screenshots (default: media)")
+    dr.add_argument("--camera", help="camera key or suffix (default: a third-person view)")
+    dr.add_argument("--revision", help="dataset revision (commit, tag or branch) the scan used")
+    dr.add_argument("--root", help="local dataset folder")
+    dr.set_defaults(func=lambda a: _guard(lambda: _draft(a)))
 
     ls = sub.add_parser("list", parents=[db], help="List issues, one per line, tab-separated")
     ls.add_argument("--status", choices=ISSUE_STATUSES)
@@ -229,6 +239,25 @@ _SHOWN = ("id", "status", "dataset", "episode_index", "t_sec", "type", "source",
 def _print(rows: list[dict]) -> None:
     for r in rows:
         print("\t".join(str(r[c]) for c in _SHOWN))
+
+
+def _draft(a: argparse.Namespace) -> None:
+    scan = read_scan(a.scan)
+    datasets = scan["dataset"].unique()
+    if len(datasets) != 1:
+        raise ValueError(f"a scan CSV for issues must hold one dataset, got {sorted(datasets)}")
+    drafts = drafts_from_scan(scan, read_runs(a.runs) if a.runs else None, a.setup)
+    video, cameras = _open_video(datasets[0], a.revision, a.root)
+    durations = dict(zip(scan["episode_index"], scan["length_s"], strict=True))
+    ids = materialize(IssueLog(a.db), drafts, video, resolve_camera(a.camera, cameras), a.media, durations)
+    print(f"{len(ids)} new issues ({len(drafts)} drafts) in {a.db}")
+
+
+def _open_video(repo_id: str, revision: str | None, root: str | None) -> tuple[VideoSource, list[str]]:
+    from demo_qc.load import open_video_source  # needs the [lerobot] extra
+
+    video, _, _, cameras = open_video_source(repo_id, revision, root)
+    return video, cameras
 
 
 def _guard(action) -> int:

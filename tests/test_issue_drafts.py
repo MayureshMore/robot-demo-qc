@@ -109,3 +109,42 @@ def test_materialize_twice_adds_and_encodes_nothing(scan, video, tmp_path):
     before = clip.stat().st_mtime_ns
     assert materialize(log, drafts_from_scan(scan), video, FRONT, tmp_path / "media", durations) == []
     assert clip.stat().st_mtime_ns == before
+
+
+def test_cli_draft_then_list_then_resolve(video, tmp_path, monkeypatch, capsys):
+    from demo_qc import issues
+    from demo_qc.cli import main
+
+    opened = {}
+
+    def fake_open(repo_id, revision, root):
+        opened.update(repo_id=repo_id, revision=revision)
+        return video, [FRONT, "observation.images.wrist"]
+
+    monkeypatch.setattr(issues, "_open_video", fake_open)
+    db, media = str(tmp_path / "issues.db"), str(tmp_path / "media")
+    args = ["issues", "draft", str(FIXTURES / "scan.csv"), "--runs", str(FIXTURES / "runs.jsonl"),
+            "--setup", "even8", "--revision", "abc123", "--db", db, "--media", media]  # fmt: skip
+    assert main(args) == 0
+    assert opened == {"repo_id": "fixture/demo", "revision": "abc123"}
+    assert "6 new issues" in capsys.readouterr().out
+    assert main(args) == 0
+    assert "0 new issues" in capsys.readouterr().out
+
+    assert main(["issues", "list", "--status", "open", "--db", db]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 6
+    judge_id = next(line.split("\t")[0] for line in lines if "\tjudge_failure\t" in line)
+    assert main(["issues", "resolve", judge_id, "--note", "operator confirmed", "--db", db]) == 0
+    assert main(["issues", "list", "--status", "resolved", "--db", db]) == 0
+    assert capsys.readouterr().out.startswith(f"{judge_id}\tresolved\t")
+
+
+def test_cli_draft_refuses_a_scan_with_several_datasets(tmp_path, capsys):
+    from demo_qc.cli import main
+
+    scan = read_scan(FIXTURES / "scan.csv")
+    scan.loc[0, "dataset"] = "other/set"
+    scan.to_csv(tmp_path / "scan.csv", index=False)
+    assert main(["issues", "draft", str(tmp_path / "scan.csv"), "--db", str(tmp_path / "x.db")]) == 2
+    assert "one dataset" in capsys.readouterr().err
