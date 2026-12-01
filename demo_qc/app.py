@@ -95,3 +95,21 @@ def build_app(data: AppData):
         issues = gr.Dataframe(start.issues, headers=ISSUE_HEADERS, label="Issues", interactive=False)
         picker.change(show, inputs=picker, outputs=[scores, verdict, issues, clip])
     return demo
+
+
+# CLI (I8): demo-qc app.
+
+
+def register(subparsers) -> None:
+    p = subparsers.add_parser("app", help="Launch the Gradio demo")
+    p.add_argument("--scan", required=True, help="scan CSV with the judge columns filled")
+    p.add_argument("--db", help="issue database; its folder holds the media (default: no issues)")
+    p.add_argument("--port", type=int, default=7860)
+    p.set_defaults(func=_run)
+
+
+def _run(a) -> int:
+    data = AppData.load(a.scan, a.db)
+    allowed = [str(data.media_root)] if data.media_root else []
+    build_app(data).launch(server_port=a.port, allowed_paths=allowed)
+    return 0

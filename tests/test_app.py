@@ -76,3 +76,19 @@ def test_build_app_starts_on_the_first_flagged_episode(db):
     assert picker.value == 1  # episode 0 has no flags
     video = next(c for c in demo.blocks.values() if isinstance(c, gr.Video))
     assert video.value is not None
+
+
+def test_cli_app_serves_the_media_folder(db, tmp_path, monkeypatch):
+    from demo_qc import app
+    from demo_qc.cli import main
+
+    launched = {}
+
+    class FakeDemo:
+        def launch(self, **kwargs):
+            launched.update(kwargs)
+
+    monkeypatch.setattr(app, "build_app", lambda data: FakeDemo())
+    assert main(["app", "--scan", str(SCAN), "--db", str(db), "--port", "7861"]) == 0
+    assert launched["server_port"] == 7861
+    assert launched["allowed_paths"] == [str(tmp_path)]  # Gradio serves only files it is allowed to
