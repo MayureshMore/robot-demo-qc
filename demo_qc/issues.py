@@ -9,14 +9,18 @@ database's folder, so the database and `media/` can move together.
 from __future__ import annotations
 
 import argparse
+import os
 import sqlite3
 import sys
+from collections.abc import Iterable, Mapping
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
 
+from demo_qc.clips import clip_window, write_clip, write_screenshot
+from demo_qc.load import VideoSource
 from demo_qc.schema import ISSUE_COLUMNS, ISSUE_SOURCES, ISSUE_STATUSES, Draft
 
 _SCHEMA = f"""
@@ -162,6 +166,35 @@ def _judge_failures(scan: pd.DataFrame, runs: pd.DataFrame | None, setup: str | 
         j = j.drop_duplicates(["dataset", "episode_index"], keep="last").merge(lengths, on=["dataset", "episode_index"])
     j = j[j["verdict"] == "failure"]
     return [{**r, "confidence": r["confidence"] if pd.notna(r["confidence"]) else None} for r in j.to_dict("records")]
+
+
+def materialize(
+    log: IssueLog,
+    drafts: Iterable[Draft],
+    video: VideoSource,
+    camera: str,
+    media_dir: str | Path,
+    durations: Mapping[int, float],
+) -> list[int]:
+    """Write each new draft's clip and screenshot, then its row; the ids of the new issues.
+
+    Rule and judge drafts already in the log are skipped before any encoding. Media go to
+    `<media_dir>/<dataset slug>/ep<episode>_<type>_<source>.mp4` and `.jpg`.
+    """
+    logged = {(r["dataset"], r["episode_index"], r["type"], r["source"]) for r in log.list() if r["source"] != "human"}
+    ids = []
+    for d in drafts:
+        if (d.dataset, d.episode_index, d.type, d.source) in logged:
+            continue
+        base = Path(media_dir) / d.dataset.replace("/", "__") / f"ep{d.episode_index:06d}_{d.type}_{d.source}"
+        duration = float(durations[d.episode_index])
+        clip = write_clip(video, d.episode_index, camera, *clip_window(d.t_sec, duration), base.with_suffix(".mp4"))
+        shot = write_screenshot(video, d.episode_index, camera, min(d.t_sec, duration), base.with_suffix(".jpg"))
+        issue_id = log.add(d, *(os.path.relpath(m, log.path.parent) for m in (clip, shot)))
+        if issue_id is not None:
+            ids.append(issue_id)
+            logged.add((d.dataset, d.episode_index, d.type, d.source))
+    return ids
 
 
 # CLI (I8): demo-qc issues list | start | resolve | check. `draft` arrives with #18.

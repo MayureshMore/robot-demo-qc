@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from demo_qc.issues import drafts_from_scan
+from demo_qc.issues import IssueLog, drafts_from_scan, materialize
 from demo_qc.schema import read_runs, read_scan
+from demo_qc.testing import FRONT, FakeVideo
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -81,3 +82,30 @@ def test_the_latest_run_of_a_setup_wins(scan, runs):
     )
     both = __import__("pandas").concat([runs, newer], ignore_index=True)
     assert [d for d in drafts_from_scan(scan, both, setup="even8") if d.source == "judge"] == []
+
+
+@pytest.fixture
+def video():
+    return FakeVideo({0: 10.0, 1: 22.5, 2: 14.0, 3: 12.0}, fps=10.0)
+
+
+def test_materialize_writes_media_then_rows(scan, video, tmp_path):
+    log = IssueLog(tmp_path / "issues.db")
+    durations = dict(zip(scan["episode_index"], scan["length_s"], strict=True))
+    ids = materialize(log, drafts_from_scan(scan), video, FRONT, tmp_path / "media", durations)
+    rows = log.list()
+    assert [r["id"] for r in rows] == ids and len(ids) == 6
+    idle = next(r for r in rows if r["type"] == "idle")
+    assert idle["clip_path"] == "media/fixture__demo/ep000001_idle_rule.mp4"
+    assert idle["screenshot_path"] == "media/fixture__demo/ep000001_idle_rule.jpg"
+    assert log.check() == []
+
+
+def test_materialize_twice_adds_and_encodes_nothing(scan, video, tmp_path):
+    log = IssueLog(tmp_path / "issues.db")
+    durations = dict(zip(scan["episode_index"], scan["length_s"], strict=True))
+    materialize(log, drafts_from_scan(scan), video, FRONT, tmp_path / "media", durations)
+    clip = tmp_path / "media" / "fixture__demo" / "ep000001_idle_rule.mp4"
+    before = clip.stat().st_mtime_ns
+    assert materialize(log, drafts_from_scan(scan), video, FRONT, tmp_path / "media", durations) == []
+    assert clip.stat().st_mtime_ns == before
