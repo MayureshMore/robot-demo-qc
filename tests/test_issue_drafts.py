@@ -1,0 +1,83 @@
+"""Drafts from the scan CSV and judge runs, turned into issues with clips (#18)."""
+
+from pathlib import Path
+
+import pytest
+
+from demo_qc.issues import drafts_from_scan
+from demo_qc.schema import read_runs, read_scan
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture
+def scan():
+    return read_scan(FIXTURES / "scan.csv")
+
+
+@pytest.fixture
+def runs():
+    return read_runs(FIXTURES / "runs.jsonl")
+
+
+def keyed(drafts):
+    return {(d.episode_index, d.type, d.source): d for d in drafts}
+
+
+def test_one_rule_draft_per_flagged_check_at_the_worst_moment(scan):
+    rule = keyed(d for d in drafts_from_scan(scan) if d.source == "rule")
+    assert sorted(rule) == [
+        (1, "idle", "rule"), (1, "jerk", "rule"), (1, "length", "rule"), (1, "regrasp", "rule"),
+        (2, "camera", "rule"),
+    ]  # fmt: skip
+    assert rule[1, "idle", "rule"].t_sec == 12.3
+    assert rule[2, "camera", "rule"].t_sec == 6.0
+    assert rule[1, "idle", "rule"].dataset == "fixture/demo"
+
+
+def test_rule_severity_is_the_checks_scan_value(scan):
+    rule = keyed(drafts_from_scan(scan))
+    assert rule[1, "idle", "rule"].severity == pytest.approx(0.41)
+    assert rule[1, "regrasp", "rule"].severity == 3
+    assert rule[2, "camera", "rule"].severity == pytest.approx(0.35)  # worse of frozen and dark
+    assert "idle_share=0.41" in rule[1, "idle", "rule"].description
+
+
+def test_a_flag_without_a_worst_moment_points_at_the_end(scan):
+    scan.loc[scan.episode_index == 2, "worst_t_sec"] = float("nan")
+    assert keyed(drafts_from_scan(scan))[2, "camera", "rule"].t_sec == 14.0
+
+
+def test_an_unknown_check_still_becomes_a_draft(scan):
+    scan.loc[scan["episode_index"] == 2, "flags"] = "camera;new_check"
+    new = keyed(drafts_from_scan(scan))[2, "new_check", "rule"]
+    assert new.severity is None
+
+
+def test_judge_failures_from_the_scan_point_at_the_last_frame(scan):
+    judge = [d for d in drafts_from_scan(scan) if d.source == "judge"]
+    assert [(d.episode_index, d.type, d.t_sec) for d in judge] == [(1, "judge_failure", 22.5)]
+    assert "The cube is still on the table" in judge[0].description
+    assert "even8" in judge[0].description
+
+
+def test_judge_failures_from_runs_use_the_chosen_setup(scan, runs):
+    (judge,) = [d for d in drafts_from_scan(scan, runs, setup="even8") if d.source == "judge"]
+    assert (judge.episode_index, judge.severity) == (1, pytest.approx(0.8))
+
+
+def test_a_judge_non_answer_is_not_an_issue(scan, runs):
+    assert [d for d in drafts_from_scan(scan, runs, setup="skeptic") if d.source == "judge"] == []
+
+
+def test_runs_with_several_setups_need_a_setup(scan, runs):
+    with pytest.raises(ValueError, match="setup"):
+        drafts_from_scan(scan, runs)
+
+
+def test_the_latest_run_of_a_setup_wins(scan, runs):
+    newer = runs[(runs.episode_index == 1) & (runs.setup == "even8")].assign(
+        verdict="success", created_at="2026-12-01T00:00:00Z"
+    )
+    both = __import__("pandas").concat([runs, newer], ignore_index=True)
+    assert [d for d in drafts_from_scan(scan, both, setup="even8") if d.source == "judge"] == []

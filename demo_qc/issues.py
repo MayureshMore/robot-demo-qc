@@ -15,6 +15,8 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pandas as pd
+
 from demo_qc.schema import ISSUE_COLUMNS, ISSUE_SOURCES, ISSUE_STATUSES, Draft
 
 _SCHEMA = f"""
@@ -108,6 +110,58 @@ class IssueLog:
             if db.execute("SELECT 1 FROM issues WHERE id = ?", (issue_id,)).fetchone() is None:
                 raise KeyError(f"no issue {issue_id}")
             raise ValueError(f"issue {issue_id} is already resolved")
+
+
+# Drafts from a scan CSV (I3) and judge runs (I4).
+
+# Scan columns that score each check; ZP's check names. An unknown check gets severity None.
+CHECK_COLUMNS = {
+    "idle": ("idle_share",), "jerk": ("jerk",), "regrasp": ("regrasps",), "length": ("length_z",),
+    "camera": ("camera_frozen", "camera_dark"), "tracking": ("tracking_err",), "limits": ("joint_limit_share",),
+}  # fmt: skip
+
+
+def drafts_from_scan(scan: pd.DataFrame, runs: pd.DataFrame | None = None, setup: str | None = None) -> list[Draft]:
+    """One rule draft per flagged check, one judge draft per judge failure.
+
+    The scan CSV has one worst moment per episode, so every rule draft of an episode points at
+    it (or at the episode's end when it has none). A judge failure points at the end. Judge
+    verdicts come from `runs` for `setup` (the latest run per episode), or else from the scan's
+    judge columns. A judge non-answer is not an issue: it says nothing about the demo.
+    """
+    drafts = []
+    for row in scan.to_dict("records"):
+        end = float(row["length_s"])
+        worst = row["worst_t_sec"]
+        t = float(worst) if pd.notna(worst) else end
+        for check in filter(None, str(row["flags"] or "").split(";")):
+            cols = CHECK_COLUMNS.get(check, ())
+            values = {c: row[c] for c in cols if pd.notna(row[c])}
+            severity = max(values.values()) if values else None
+            shown = ", ".join(f"{c}={v:g}" for c, v in values.items())
+            drafts.append(Draft(row["dataset"], int(row["episode_index"]), t, check, severity, "rule",
+                                f"{check} flagged" + (f": {shown}" if shown else "")))  # fmt: skip
+    for row in _judge_failures(scan, runs, setup):
+        drafts.append(Draft(row["dataset"], int(row["episode_index"]), row["length_s"], "judge_failure",
+                            row["confidence"], "judge", f"Judge ({row['setup']}): {row['reason']}"))  # fmt: skip
+    return drafts
+
+
+def _judge_failures(scan: pd.DataFrame, runs: pd.DataFrame | None, setup: str | None) -> list[dict]:
+    lengths = scan[["dataset", "episode_index", "length_s"]]
+    if runs is None:
+        j = scan.rename(columns={"judge_setup": "setup", "judge_verdict": "verdict", "judge_reason": "reason"})
+        j = j.assign(confidence=None)
+    else:
+        if setup is None:
+            setups = sorted(runs["setup"].dropna().unique())
+            if len(setups) != 1:
+                raise ValueError(f"runs hold several judge setups {setups}; choose one with setup=")
+            setup = setups[0]
+        j = runs[runs["setup"] == setup].sort_values("created_at")
+        j = j.drop_duplicates(["dataset", "episode_index"], keep="last").merge(lengths, on=["dataset", "episode_index"])
+    j = j[j["verdict"] == "failure"]
+    return [{**r, "confidence": r["confidence"] if pd.notna(r["confidence"]) else None} for r in j.to_dict("records")]
 
 
 # CLI (I8): demo-qc issues list | start | resolve | check. `draft` arrives with #18.
