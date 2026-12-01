@@ -129,6 +129,9 @@ its own module `shift.py`, so ZP and SP never edit the same file.
 
 ## 2026-11-29 · D10 · Protecting `main` without GitHub branch protection
 
+_Partly superseded on 2026-11-30: the repo is public and `main` now has GitHub branch protection.
+See the amendment at the end of this entry. The local hook stays as a second guard._
+
 The repo is private under the `MayureshMore` account. GitHub refused branch protection on
 `main` (HTTP 403: it needs GitHub Pro or a public repo). Instead, `.githooks/pre-push` refuses
 any push that would update or delete `main`, checking every ref in the push. All work happens on
