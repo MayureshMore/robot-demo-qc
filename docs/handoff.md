@@ -2,6 +2,36 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-01 · driver: MM
+
+Done
+- ZP's review of #1 applied in #37 (`mm/chore/review-fixes`). Replies posted on #1 and #26:
+  `CHECK_COLUMNS` and `CHECK_TIME_COLUMNS` (`t_idle` … `t_limits`) go in `schema.py` with ZP's
+  #11; a NaN `t_sec` falls back to the episode's end.
+- #38 (`mm/fix/atomic-write-and-fixtures`, on #37): `_atomic_write` removes its `.partial` file
+  when a write fails; the packed-MP4 fixture is shared as `packed_video` in `tests/conftest.py`.
+- SP's reviews of #25–#27, fixed:
+  - #27: `PackedVideo.iter_range` returned the next episode's first frame when a range reached
+    the end of an episode. Fixed on `mm/feat/loader` with SP's test; a NaN time now raises a
+    `ValueError` naming the episode. The judge and the labeling app use `frames()` only, so the
+    judge runs are unaffected.
+  - #26: the `FakeVideo` docstring says it has a frame at t = duration and real episodes don't.
+  - #25: plan I3–I6, the test fixtures section, and sections 4 and 5 now match the code.
+- Stack #25–#38 rebased again and force-pushed. Each branch differs from before only by these
+  fixes; all authors kept. The `prov/<sha>` tags are unchanged.
+- 97 tests pass at the top of the stack (`mm/fix/atomic-write-and-fixtures`).
+
+Next
+- SP: re-review #27, and approve #25 if the plan changes cover the review. Rebase #34–#36, #39
+  and #40 onto the new stack (updated steps on #34).
+- MM and ZP: settle issue severity across checks (plan section 5, item 6) before SP changes #36.
+- ZP: start #11, including `CHECK_COLUMNS` and `CHECK_TIME_COLUMNS`.
+- Reviews of SP's #35, #36, #39 and #40 (MM or ZP).
+- Still open from 2026-11-30: label 50 episodes once #5 merges; close #7 once #32 merges.
+
+Blockers
+- #25 still needs an approval; nothing reaches `main` until it has one.
+
 ## 2026-11-30 · driver: MM
 
 Done
