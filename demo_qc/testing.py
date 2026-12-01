@@ -59,6 +59,11 @@ class FakeVideo:
 
     `pixel(ep_index, frame_in_episode)` can return your own (H, W, 3) frame, for example to fake
     a frozen or dark camera.
+
+    Like `make_episode`, an episode of d seconds has round(d * fps) + 1 frames, from 0 to d
+    inclusive. A real packed episode of d seconds has one frame fewer: it ends at d - 1 / fps,
+    and the next episode's first frame sits at d. So the fake cannot catch an off-by-one at
+    the end of an episode; test that on a real packed MP4.
     """
 
     def __init__(
