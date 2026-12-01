@@ -5,6 +5,8 @@ import math
 import av
 import numpy as np
 import pytest
+from test_video import CAM, grey_index
+from test_video import video as packed_video  # noqa: F401  (fixture: a real packed v3.0 MP4)
 
 from demo_qc.clips import clip_window, h264_encoder, write_clip, write_screenshot
 from demo_qc.testing import FRONT, FakeVideo
@@ -118,3 +120,17 @@ def test_window_with_no_frames_raises(tmp_path):
 def test_one_frame_window_still_makes_a_clip(tmp_path):
     out = write_clip(grey_video(), 0, FRONT, 0.5, 0.5, tmp_path / "one.mp4", codec=CODEC)
     assert [frame_in_episode(f, 0) for f in decode(out)] == [5]
+
+
+def test_clip_and_screenshot_from_a_packed_file_use_episode_time(packed_video, tmp_path):  # noqa: F811
+    # Episode 1 starts 2 s into the file (frames 20-39); its 0.5-0.8 s are file frames 25-28.
+    clip = write_clip(packed_video, 1, CAM, 0.5, 0.8, tmp_path / "ep1.mp4", codec=CODEC)
+    direct = [f.mean() for _, f in packed_video.iter_range(1, CAM, 0.5, 0.8)]
+    assert [grey_index(f) for _, f in packed_video.iter_range(1, CAM, 0.5, 0.8)] == [25, 26, 27, 28]
+    # Re-encoding shifts grey by about 2 (measured), so compare with the frames read directly:
+    # each clip frame is within half a step (3) of its source frame, not of a neighbour.
+    got = [f.mean() for f in decode(clip)]
+    assert len(got) == len(direct)
+    assert all(abs(g - d) < 3 for g, d in zip(got, direct, strict=True))
+    shot = write_screenshot(packed_video, 1, CAM, 1.0, tmp_path / "ep1.jpg")
+    assert [grey_index(f) for f in decode(shot)] == [30]
