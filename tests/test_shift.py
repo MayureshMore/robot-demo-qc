@@ -89,3 +89,15 @@ def test_since_after_the_scan_counts_no_episodes(log, tmp_path):
 def test_bad_since_is_an_error(log, tmp_path):
     with pytest.raises(ValueError, match="since"):
         report(tmp_path, since="yesterday-ish")
+
+
+def test_cli_report_shift(log, tmp_path, capsys):
+    from demo_qc.cli import main
+
+    out = tmp_path / "shift.md"
+    args = ["report", "shift", "--since", "2026-11-30", "--scan", str(SCAN), "--db", str(tmp_path / "issues.db")]
+    assert main([*args, "--out", str(out)]) == 0
+    assert "Episodes scanned: **4**" in out.read_text()
+    assert str(out) in capsys.readouterr().out
+    assert main([*args[:3], "nonsense", *args[4:], "--out", str(out)]) == 2
+    assert "since" in capsys.readouterr().err

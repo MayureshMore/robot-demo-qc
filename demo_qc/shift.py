@@ -8,6 +8,7 @@ check's own scale (see `issues.CHECK_COLUMNS`), so the order across types is rou
 from __future__ import annotations
 
 import os
+import sys
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
@@ -92,3 +93,27 @@ def _table(header: Sequence[str], rows) -> list[str]:
         "|" + "---|" * len(header),
         *("| " + " | ".join(str(c) for c in row) + " |" for row in rows),
     ]
+
+
+# CLI (I8): demo-qc report shift.
+
+
+def register(subparsers) -> None:
+    p = subparsers.add_parser("report", help="End-of-shift report")
+    sub = p.add_subparsers(dest="report_command", metavar="<report>", required=True)
+    s = sub.add_parser("shift", help="Markdown summary of scans, judge verdicts and open issues")
+    s.add_argument("--since", required=True, help="ISO date or time, e.g. 2026-11-30T08:00 (UTC if no zone)")
+    s.add_argument("--scan", action="append", required=True, help="scan CSV; repeat for several")
+    s.add_argument("--db", default="issues.db", help="issue database (default: issues.db)")
+    s.add_argument("--out", default="shift_report.md", help="Markdown file to write (default: shift_report.md)")
+    s.set_defaults(func=_run)
+
+
+def _run(a) -> int:
+    try:
+        path = shift_report(a.since, a.scan, a.db, a.out)
+    except ValueError as e:
+        print(f"demo-qc report shift: {e}", file=sys.stderr)
+        return 2
+    print(f"wrote {path}")
+    return 0
