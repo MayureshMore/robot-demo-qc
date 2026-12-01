@@ -245,6 +245,7 @@ most two revisions.
 * Test run: all 144 episodes of split: test, written to
   `results/judge/armnet__armnetbench_v01_lerobot_so101/runs.jsonl`. Each record's `tool_commit`
   names the commit that added this entry.
-* The tune numbers above come from the tune records of both prompt versions in that file, scored
-  with `demo_qc.metrics`. They are tuning evidence, not results. Results are reported in #9, on
-  split: test only.
+* The tune numbers above come from the tune records of both prompt versions in that file.
+  `scripts/judge_tune_scores.py` scores them and applies the rule, and writes
+  `results/judge/armnet__armnetbench_v01_lerobot_so101/tune_prompts.md`. They are tuning evidence,
+  not results. Results are reported in #9, on split: test only.
