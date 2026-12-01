@@ -20,17 +20,28 @@ Done
 - Stack #25–#38 rebased again and force-pushed. Each branch differs from before only by these
   fixes; all authors kept. The `prov/<sha>` tags are unchanged.
 - 97 tests pass at the top of the stack (`mm/fix/atomic-write-and-fixtures`).
+- Replies to SP's reviews posted on #25, #26 and #27; updated rebase steps for her five branches
+  posted on #34.
+- D15 proposed on `mm/docs/restructure-sp` (on #38): SP becomes P2 lead and takes over all
+  remaining work (M1 from ZP; T8 results, T9, `attach_judge` and new judge experiments from MM;
+  the paper's first draft). CLAUDE.md, CODEOWNERS, README, plan, CONTRIBUTIONS and the PR
+  template match it.
 
 Next
+- ZP and SP: review the D15 PR. It takes effect when both approve; until then nothing changes.
+- After D15 takes effect, MM: reassign #9, #10 and #11–#15 to SP (labels `owner:sp`), add
+  `attach_judge` to #14, create issues for T24–T26, and copy the P2 row and its note in
+  CLAUDE.md to the other three repos through their PRs.
 - SP: re-review #27, and approve #25 if the plan changes cover the review. Rebase #34–#36, #39
   and #40 onto the new stack (updated steps on #34).
-- MM and ZP: settle issue severity across checks (plan section 5, item 6) before SP changes #36.
-- ZP: start #11, including `CHECK_COLUMNS` and `CHECK_TIME_COLUMNS`.
+- Issue severity across checks (plan section 5, item 6): SP's once D15 takes effect; until
+  then MM and ZP.
 - Reviews of SP's #35, #36, #39 and #40 (MM or ZP).
 - Still open from 2026-11-30: label 50 episodes once #5 merges; close #7 once #32 merges.
 
 Blockers
 - #25 still needs an approval; nothing reaches `main` until it has one.
+- D15 needs ZP's agreement: it moves ZP's P2 workstream to SP.
 
 ## 2026-11-30 · driver: MM
 
