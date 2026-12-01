@@ -48,6 +48,10 @@ Workstream: issue log, clips, shift report, Gradio Space (M4, M5).
   flagged check, judge drafts per judge failure from runs for one setup or from the scan),
   `materialize` (clip and screenshot first, then the row; already-logged drafts skipped before
   encoding) and `demo-qc issues draft`; 13 tests, including draft → list → resolve end to end.
+- **T19 Gradio app** (#20, `sp/feat/gradio-app`): `demo_qc/app.py` with `AppData` (episode
+  picker, check scores with flags, judge verdict and reason, issues worst first, clip of the
+  worst open issue; no Gradio import, tested in CI), `build_app` and `demo-qc app`; 8 tests;
+  checked by hand in a browser on fixture data.
 
 ## Shared task: 50 own labels
 
