@@ -1,0 +1,71 @@
+"""Gradio demo (#20): pick an episode, see its check scores, the judge's verdict and reason, and the clip.
+
+`AppData` holds everything the page shows and needs no Gradio, so it is tested in CI; Gradio
+(the `[app]` extra) is imported only by `build_app`. Data: one scan CSV (I3, with the judge
+columns filled) and, optionally, the issue log (I5) with its clips.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+
+from demo_qc.issues import CHECK_COLUMNS, IssueLog
+from demo_qc.schema import read_scan
+
+ISSUE_HEADERS = ["id", "source", "type", "status", "severity", "description"]
+SCORE_HEADERS = ["check", "scan value", "flag"]
+
+
+@dataclass
+class EpisodeView:
+    scores: list[list[str]]  # SCORE_HEADERS rows, one per check
+    verdict: str  # Markdown
+    issues: list[list]  # ISSUE_HEADERS rows, worst first
+    clip: str | None  # the worst open issue's clip
+
+
+@dataclass
+class AppData:
+    scan: pd.DataFrame
+    issues: list[dict]
+    media_root: Path | None  # the issue log's folder: media paths are relative to it
+
+    @classmethod
+    def load(cls, scan_path: str | Path, db_path: str | Path | None = None) -> AppData:
+        scan = read_scan(scan_path).sort_values("episode_index").reset_index(drop=True)
+        if db_path is None:
+            return cls(scan, [], None)
+        log = IssueLog(db_path)
+        return cls(scan, log.list(), log.path.parent)
+
+    def choices(self) -> list[tuple[str, int]]:
+        """(label, episode index) for the episode picker."""
+        out = []
+        for r in self.scan.to_dict("records"):
+            n = len([f for f in str(r["flags"] or "").split(";") if f])
+            flags = f"{n} flag{'s' * (n != 1)}" if n else "no flags"
+            out.append(
+                (f"Episode {r['episode_index']} · {r['task']} · {r['source']} · {flags}", int(r["episode_index"]))
+            )
+        return out
+
+    def view(self, ep: int) -> EpisodeView:
+        row = self.scan[self.scan["episode_index"] == ep].iloc[0]
+        flagged = {f for f in str(row["flags"] or "").split(";") if f}
+        scores = [
+            [check, ", ".join(f"{c}={row[c]:g}" if pd.notna(row[c]) else f"{c}=–" for c in cols),
+             "flagged" if check in flagged else ""]
+            for check, cols in CHECK_COLUMNS.items()
+        ]  # fmt: skip
+        if row["judge_verdict"]:
+            verdict = f"**Judge ({row['judge_setup']}): {row['judge_verdict']}**\n\n{row['judge_reason']}"
+        else:
+            verdict = "**Not judged**"
+        mine = [i for i in self.issues if i["episode_index"] == ep and i["dataset"] == row["dataset"]]
+        mine.sort(key=lambda i: (i["severity"] is None, -(i["severity"] or 0), i["id"]))
+        worst_open = next((i for i in mine if i["status"] != "resolved"), None)
+        clip = str(self.media_root / worst_open["clip_path"]) if worst_open else None
+        return EpisodeView(scores, verdict, [[i[h] for h in ISSUE_HEADERS] for i in mine], clip)

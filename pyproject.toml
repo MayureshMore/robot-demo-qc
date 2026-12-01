@@ -14,6 +14,8 @@ dependencies = ["numpy==2.2.6", "pandas==2.3.3", "av==15.1.0", "huggingface_hub=
 [project.optional-dependencies]
 # Opening datasets needs LeRobot, which pulls in PyTorch (decision D11).
 lerobot = ["lerobot[dataset]==0.7.0"]
+# Local web apps: the labeling app (#5) and the Space (#20).
+app = ["gradio==6.32.0"]
 dev = ["pytest==9.2.0", "ruff==0.17.6", "pre-commit==4.7.0"]
 
 [project.scripts]
