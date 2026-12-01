@@ -141,6 +141,14 @@ through a reviewed PR by its real author.
 Proposed for `docs/plan.md` (not yet agreed): the shift report moves out of `report.py` into
 its own module `shift.py`, so ZP and SP never edit the same file.
 
+## 2026-11-30 · Shift report in its own module `shift.py` (SP)
+
+Confirms the proposal under D9: the end-of-shift report lives in `demo_qc/shift.py` (SP), not in
+ZP's `report.py`, and registers `demo-qc report shift`. Scans count from `--since`; open issues
+count whatever their age. Top issues are the 5 open issues with the highest severity. Severity
+is each check's own scale, so the order across issue types is rough; a common scale would need
+ZP's checks to report one (e.g. score / threshold).
+
 ## 2026-11-29 · D10 · Protecting `main` without GitHub branch protection
 
 The repo is private under the `MayureshMore` account. GitHub refused branch protection on

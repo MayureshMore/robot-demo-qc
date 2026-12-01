@@ -2,6 +2,19 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-11-30 · driver: SP (#19)
+
+Done
+- T18 shift report (#19) on `sp/feat/shift-report`, branched from `sp/feat/issue-drafts`:
+  `demo_qc/shift.py`, `demo-qc report shift`, `scripts/shift_example.py`,
+  `examples/shift_report.md`, decision entry confirming `shift.py`; 10 tests in
+  `tests/test_shift.py`; full suite 101 passed, 1 skipped (network); pre-commit clean.
+
+Next
+- SP: push and open the PR (base `sp/feat/issue-drafts`).
+- SP: #20 Gradio app.
+- Open: top-issue order mixes check scales; ask ZP whether checks can report score / threshold.
+
 ## 2026-11-30 · driver: SP (#18)
 
 Done
