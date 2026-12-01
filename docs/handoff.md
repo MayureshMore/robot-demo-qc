@@ -49,11 +49,18 @@ Next
   and `prompts_sha == "8bb4ced809cc"`. The report still waits on ZP's scan (#14) and the three
   label files (#22–#24).
 - Close #7 once PR #32 is merged.
-- SP: review #1, then #25 and #26. ZP: accept the invitation, then review #26 (I2, I3).
-- After #1 merges: rebase #25, #26 and the T2 PR onto `main` (force-push of MM's own branches; ask first).
+- #1 merged (rebase and merge). Before deleting a merged base branch, retarget the next PR to
+  `main` first: deleting `mm/chore/team-setup` closed #25, which was reopened after restoring the
+  branch.
+- Stack #25–#33 rebased onto `main` and force-pushed (same files and commits as before). The
+  commits that results and docs cite (`b8d287d`, `c936ceb`, `e9bba55`, `9b211f8`, `d4d7480`,
+  `5a4e073`) are kept reachable by the tags `prov/<sha>`.
+- SP: rebase `sp/feat/clips` (PR #34) onto the new `mm/feat/loader`; the commands are in MM's review
+  on #34. Review #25.
+- MM: answer ZP's review questions on #1 and #26 (`CHECK_COLUMNS`, per-check time columns, NaN `t_sec`).
 
 Blockers
-- ZP's invitation is still pending.
+- #25 needs an approval before the stack can move; every later PR needs its own.
 - #26 is about 780 lines, over the 400 guideline; split into one commit per interface.
 
 ## 2026-11-29 · driver: MM
