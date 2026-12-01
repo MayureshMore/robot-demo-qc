@@ -8,8 +8,10 @@ and screenshots are JPEG. Both go through PyAV, with no system ffmpeg, and are w
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Callable
+from contextlib import closing
 from fractions import Fraction
 from pathlib import Path
 
@@ -24,6 +26,58 @@ def clip_window(t_sec: float, duration_s: float, before: float = 5.0, after: flo
     """(start, end) around `t_sec`, clamped to [0, duration_s]. NaN means the episode's end."""
     t = duration_s if math.isnan(t_sec) else min(max(t_sec, 0.0), duration_s)
     return max(0.0, t - before), min(duration_s, t + after)
+
+
+H264_ENCODERS = ("libx264", "libopenh264", "h264_videotoolbox")  # in order of preference
+
+
+def h264_encoder() -> str | None:
+    """The first H.264 encoder this PyAV build has, or None."""
+    for name in H264_ENCODERS:
+        try:
+            av.codec.Codec(name, "w")
+            return name
+        except av.codec.codec.UnknownCodecError:
+            continue
+    return None
+
+
+def write_clip(
+    video: VideoSource,
+    ep_index: int,
+    camera: str,
+    t_start: float,
+    t_end: float,
+    out_path: Path,
+    *,
+    codec: str | None = None,
+) -> Path:
+    """MP4 of every frame with t_start <= time <= t_end, at the video's frame rate.
+
+    `codec` defaults to H.264 (`h264_encoder()`); tests may pass another encoder. Odd frame
+    sizes are cropped by one pixel, since yuv420p needs even sizes.
+    """
+    codec = codec or h264_encoder()
+    if codec is None:
+        raise RuntimeError("this PyAV build has no H.264 encoder")
+    with closing(video.iter_range(ep_index, camera, t_start, t_end)) as frames:
+        head = list(itertools.islice(frames, 2))  # two frame times give the frame rate
+        if not head:
+            raise ValueError(f"no frames in episode {ep_index}, {camera}, {t_start}-{t_end} s")
+        rate = Fraction(1 / (head[1][0] - head[0][0])).limit_denominator(1001) if len(head) == 2 else Fraction(30)
+        h, w = (d - d % 2 for d in head[0][1].shape[:2])
+
+        def write(tmp: Path) -> None:
+            with av.open(str(tmp), "w", format="mp4", options={"movflags": "+faststart"}) as out:
+                stream = out.add_stream(codec, rate=rate, options={"preset": "veryfast"} if codec == "libx264" else {})
+                stream.width, stream.height, stream.pix_fmt = w, h, "yuv420p"
+                for i, (_, rgb) in enumerate(itertools.chain(head, frames)):
+                    frame = av.VideoFrame.from_ndarray(np.ascontiguousarray(rgb[:h, :w]), format="rgb24")
+                    frame.pts, frame.time_base = i, 1 / rate
+                    out.mux(stream.encode(frame))
+                out.mux(stream.encode())
+
+        return _write_or_clean(out_path, write)
 
 
 def write_screenshot(video: VideoSource, ep_index: int, camera: str, t_sec: float, out_path: Path) -> Path:

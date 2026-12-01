@@ -6,11 +6,16 @@ import av
 import numpy as np
 import pytest
 
-from demo_qc.clips import clip_window, write_screenshot
+from demo_qc.clips import clip_window, h264_encoder, write_clip, write_screenshot
 from demo_qc.testing import FRONT, FakeVideo
 
 FPS = 10.0
 STEP = 5  # frame i of episode ep is solid grey 100 * ep + STEP * i, which survives lossy encoding
+
+
+# Clip logic is tested with any encoder this PyAV build has; only the H.264 test needs H.264.
+CODEC = h264_encoder() or "mpeg4"
+needs_h264 = pytest.mark.skipif(h264_encoder() is None, reason="this PyAV build has no H.264 encoder")
 
 
 def grey_video(**kw) -> FakeVideo:
@@ -60,3 +65,56 @@ def test_screenshot_is_a_jpeg_of_the_frame_at_t_sec(tmp_path):
     assert frame.shape == (48, 64, 3)
     assert frame_in_episode(frame, 1) == 15
     assert list(tmp_path.glob("**/*.partial")) == []
+
+
+def test_clip_has_every_frame_of_the_window_at_the_video_fps(tmp_path):
+    out = write_clip(grey_video(), 1, FRONT, 0.5, 1.2, tmp_path / "c" / "ep1.mp4", codec=CODEC)
+    assert out == tmp_path / "c" / "ep1.mp4"
+    assert [frame_in_episode(f, 1) for f in decode(out)] == list(range(5, 13))
+    with av.open(str(out)) as f:
+        assert f.streams.video[0].average_rate == FPS
+    assert list(tmp_path.glob("**/*.partial")) == []
+
+
+@needs_h264
+def test_default_clip_is_browser_playable_h264_mp4(tmp_path):
+    out = write_clip(grey_video(), 0, FRONT, 0.0, 1.0, tmp_path / "ep0.mp4")
+    with av.open(str(out)) as f:
+        stream = f.streams.video[0]
+        assert "mp4" in f.format.name
+        assert stream.codec_context.name == "h264"
+        assert stream.codec_context.pix_fmt == "yuv420p"
+    data = out.read_bytes()
+    assert data.index(b"moov") < data.index(b"mdat")  # +faststart: playback starts before download ends
+
+
+def test_odd_frame_size_is_cropped_to_even(tmp_path):
+    video = FakeVideo({0: 1.0}, fps=FPS, pixel=lambda ep, i: np.full((49, 63, 3), 50, np.uint8))
+    (first, *_) = decode(write_clip(video, 0, FRONT, 0.0, 0.5, tmp_path / "odd.mp4", codec=CODEC))
+    assert first.shape == (48, 62, 3)
+
+
+class BrokenVideo(FakeVideo):
+    def iter_range(self, *args, **kwargs):
+        for k, item in enumerate(super().iter_range(*args, **kwargs)):
+            if k == 3:
+                raise OSError("network dropped")
+            yield item
+
+
+def test_failed_clip_leaves_no_file(tmp_path):
+    out = tmp_path / "ep0.mp4"
+    with pytest.raises(OSError, match="network dropped"):
+        write_clip(BrokenVideo({0: 1.0}, fps=FPS), 0, FRONT, 0.0, 1.0, out, codec=CODEC)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_window_with_no_frames_raises(tmp_path):
+    with pytest.raises(ValueError, match="no frames"):
+        write_clip(grey_video(), 0, FRONT, 0.52, 0.58, tmp_path / "ep0.mp4", codec=CODEC)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_one_frame_window_still_makes_a_clip(tmp_path):
+    out = write_clip(grey_video(), 0, FRONT, 0.5, 0.5, tmp_path / "one.mp4", codec=CODEC)
+    assert [frame_in_episode(f, 0) for f in decode(out)] == [5]
