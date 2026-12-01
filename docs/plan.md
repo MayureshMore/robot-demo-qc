@@ -6,11 +6,17 @@ this file adds the order, the interfaces between workstreams, and the issue list
 Updated on 2026-12-01 after SP's review of #25: I3–I6 and the test fixtures now match the code
 on the open PRs, and sections 4 and 5 are current.
 
+**Owners changed by D15 (2026-12-01):** SP is the lead and owns all remaining work. Work done
+before D15 stays credited to whoever did it. The owners in sections 2 and 3 are updated to match.
+
 | Workstream | Owner | Milestones | Branch prefix |
 |---|---|---|---|
-| Setup, VLM judge, evaluation and statistics, integration | MM | M0, M2, M3 | `mm/` |
-| Rule-based checks, thresholds, scan CSV and HTML report | ZP | M1 | `zp/` |
+| Rule-based checks, thresholds, scan CSV and HTML report (from ZP) | SP | M1 | `sp/` |
+| Evaluation results, judge error analysis, second judge model, integration (from MM) | SP | M3 | `sp/` |
 | Issue log, clips, shift report, Gradio Space | SP | M4, M5 | `sp/` |
+| Paper: first draft | SP | after M3 | `sp/` |
+| Setup, loader, VLM judge and judge runs, metrics, evaluation code (built; upkeep) | MM | M0, M2 | `mm/` |
+| Reviews of SP's PRs | MM, ZP | | |
 | 50 own labels | all three, independently | M2 | per person |
 
 ## 1. Milestones, weeks and dependencies
@@ -76,7 +82,7 @@ class VideoSource(Protocol):
 - T1 ships `VideoSource` as a protocol plus an in-memory fake for tests; T2 ships the real
   PyAV + Hub implementation.
 
-### I2 · Check result (type in `demo_qc/schema.py`; computed in `demo_qc/checks.py`, owner ZP; used by MM)
+### I2 · Check result (type in `demo_qc/schema.py`; computed in `demo_qc/checks.py`, owner SP since D15, ZP before)
 
 ```python
 @dataclass
@@ -95,7 +101,7 @@ def run_checks(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> dict[str, Che
 - `camera` fills two scan columns (`camera_frozen`, `camera_dark`). ZP may split it in T1.
 - Thresholds live in `configs/thresholds.yaml`, never in code (D5, ZP to confirm).
 
-### I3 · Scan CSV (writer ZP; contract in `demo_qc/schema.py`, owned by all three)
+### I3 · Scan CSV (writer SP since D15, ZP before; contract in `demo_qc/schema.py`, owned by all three)
 
 Decided in T1 (#2): every shared type (`CheckResult`, `Draft`) and every file contract lives in
 `demo_qc/schema.py`, so `checks.py` and `issues.py` each keep a single owner.
@@ -127,7 +133,7 @@ prompts_sha, tool_commit, created_at`
 - A rerun skips keys that already have a final answer (a verdict, a refusal or an unparseable
   reply). A network or frame error is retried on the next run and appends a new record. A new
   version of `configs/judge_prompts.yaml` (a new `prompts_sha`) is judged afresh.
-- MM provides `attach_judge(scan_df, runs_df, setup, model) -> DataFrame`, which `scan` calls to
+- SP writes `attach_judge(scan_df, runs_df, setup, model) -> DataFrame` (moved from MM by D15, part of #14), which `scan` calls to
   fill the three judge columns.
 
 ### I5 · Issue log (owner SP, `demo_qc/issues.py`, `issues.db`; `Draft` type in `demo_qc/schema.py`; used by MM and the app)
@@ -205,7 +211,7 @@ Every issue's acceptance criteria also include tests passing in CI and `CONTRIBU
 updated. Labels: `owner:<initials>`, `ws:<workstream>`, `type:<type>`; plus `blocked` while a
 blocker is open.
 
-### MM · `ws:judge-eval`
+### MM · `ws:judge-eval` (T8's results and T9 moved to SP by D15; T8's code stays MM's)
 
 | ID | Title | Milestone | Acceptance criteria | Blocked by |
 |---|---|---|---|---|
@@ -219,7 +225,7 @@ blocker is open.
 | T8 | Evaluation report and README results | M3 | `results/eval/` from scripts, both suboptimal treatments, layer comparison, agreement among the three labelers and against operators; README markers filled | T6, T7, T13, T21–T23 |
 | T9 | Integration run and P1 hand-off | M3 | One command sequence scan → judge → issues → shift report on a small subset, written up in the README; P1 dataset scanned once it exists | T8, T17, T18 |
 
-### ZP · `ws:rule-checks`
+### SP (ZP until D15) · `ws:rule-checks`
 
 | ID | Title | Milestone | Acceptance criteria | Blocked by |
 |---|---|---|---|---|
@@ -248,9 +254,22 @@ blocker is open.
 | T22 | Label 50 episodes (ZP) | ZP | `labels/own_50_zp.csv` complete, done blind | T4 |
 | T23 | Label 50 episodes (SP) | SP | `labels/own_50_sp.csv` complete, done blind | T4 |
 
+### SP · added by D15
+
+These get their own issue numbers when created, so the T-number + 1 rule stops at T23.
+
+| ID | Title | Milestone | Acceptance criteria | Blocked by |
+|---|---|---|---|---|
+| T24 | Judge error analysis on the test split | M3 | A script in `scripts/` writes `results/eval/judge_errors.{md,csv}`: errors per setup by task, human vs. policy and operator class; confidence on right vs. wrong verdicts; wrong verdicts shown with clips and the model's reason | T8 |
+| T25 | Second judge model on the test split | M3 | Model, quantization and settings recorded in a decision entry before the run; same frozen prompts and frames (D14); records for the 144 test episodes; paired bootstrap against `qwen2.5vl:7b` in the report | T6, T8 |
+| T26 | Paper: author order and first draft | after M3 | `paper/AUTHORS.md` agreed by all three before writing starts; every number traced to a `results/` file and commit; one full read by MM or ZP (CLAUDE.md section 9) | T8, T24 |
+
 ## 4. What can start now and what waits
 
 - **Done:** PR #1 merged on 2026-12-01 after ZP's review. T1 is PR #26.
+- **Since D15, SP's order:** finish the open PRs (#34–#36, #39, #40); M1 in order (T10, T11,
+  T12, T13 with `attach_judge`, T14); then T8's results, T24 and T25; then T9 and T20; then
+  T26. SP's 50 labels (T23) fit in once #5 is merged. SP sets the dates as lead.
 - **After T1:** T2, T5 and T7 (MM); T10 and T11 (ZP); T15 and T16 (SP), all in parallel.
 - **After T2:** T3, then T4 and T21–T23; T12 (ZP).
 - **Longest chain:** T1 → T2 → T3 → T4 → labels (T21–T23) → T8 → T20.
@@ -267,9 +286,9 @@ blocker is open.
    (credited in `CONTRIBUTIONS.md`) or write it fresh.
 6. Open: issue severity across checks. Severity from the score column alone ranks a dark
    camera at 0, since the camera check's score column is `camera_frozen`, and the scales
-   differ between checks (jerk vs. judge confidence). MM and ZP settle it, for example the
-   worse of the two camera values or score ÷ threshold, before SP changes #36 (raised by SP
-   on #26 and #39).
+   differ between checks (jerk vs. judge confidence). Since D15, SP settles it, as owner of
+   both the checks and the issue log; options include the worse of the two camera values or
+   score ÷ threshold (raised by SP on #26 and #39).
 
 SP's answers (review of #25, 2026-12-01): 1 yes, done in #39 with a decisions entry; 2 yes;
 3 agreed; 5 wrote T15–T19 fresh, with two prototype ideas credited in `CONTRIBUTIONS.md`.

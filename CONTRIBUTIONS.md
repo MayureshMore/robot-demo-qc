@@ -1,11 +1,16 @@
 # Contributions
 
 Who did what in `robot-demo-qc`. Updated in every PR. Resume bullets and paper authorship come
-from this file only. Team of 3; lead: Mayuresh More (MM).
+from this file only. Team of 3; lead: Shradha Pujari (SP) since D15, Mayuresh More (MM) before.
+
+D15 (`docs/decisions.md`) moved all remaining P2 work to SP. It moves no credit: work done
+before D15 stays with the person who did it.
 
 ## Mayuresh More (MM) · @MayureshMore
 
-Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3).
+Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3) until D15.
+Since D15: upkeep and reviews of the code below; the evaluation results, integration and
+paper moved to SP.
 
 - **M0 dataset checks**, recorded in `docs/decisions.md` D1–D4: where ArmnetBench keeps the
   success label, how "suboptimal" is reported, AV1 decoding and episode offsets in packed
@@ -43,6 +48,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
 - **Fixes from the review of #34** (`mm/fix/atomic-write-and-fixtures`): `_atomic_write` removes
   its `.partial` file when a write fails (found by SP); the packed-MP4 test fixture moved to
   `packed_mp4()` in `demo_qc/testing.py` and the shared `packed_video` fixture in `tests/conftest.py`.
+- **Restructure** (D15, `mm/docs/restructure-sp`): proposed SP as P2 lead with the remaining
+  work, and updated CLAUDE.md, CODEOWNERS, the README, the plan and the PR template to match.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
@@ -50,7 +57,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
 
 ## Zeel Patel (ZP) · @zeelpatel2
 
-Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1).
+Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1) until D15, before any
+of it was started. Since D15: 50 own labels and reviews.
 
 - Nothing merged yet.
 

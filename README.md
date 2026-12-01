@@ -4,18 +4,23 @@ Scan every episode of a LeRobot robot-demo dataset, flag bad demos with rule-bas
 task success with a vision-language model (VLM), measure that judge against operator labels,
 and turn every flagged episode into an issue with a video clip and screenshot.
 
-Team of 3 · lead: Mayuresh More · plan: [docs/project-2-plan.md](docs/project-2-plan.md) ·
+Team of 3 · lead: Shradha Pujari (Mayuresh More until D15) · plan: [docs/project-2-plan.md](docs/project-2-plan.md) ·
 team rules: [CLAUDE.md](CLAUDE.md) · status: [docs/STATUS.md](docs/STATUS.md)
 
 > Status: team setup. Code lands one workstream PR at a time.
 
 ## Workstreams
 
+Owners since decision D15 ([docs/decisions.md](docs/decisions.md)). Work done before D15 stays
+credited to whoever did it ([CONTRIBUTIONS.md](CONTRIBUTIONS.md)).
+
 | Workstream | Owner | Milestones |
 |---|---|---|
-| Setup, VLM judge, evaluation and statistics, integration | Mayuresh More (@MayureshMore) | M0, M2, M3 |
-| Rule-based checks, thresholds, scan CSV and HTML report | Zeel Patel (@zeelpatel2) | M1 |
+| Rule-based checks, thresholds, scan CSV and HTML report | Shradha Pujari (@Shradhapujari) | M1 |
+| Evaluation results, judge error analysis, integration run and P1 hand-off | Shradha Pujari (@Shradhapujari) | M3 |
 | Issue log, clips, shift report, Gradio Space | Shradha Pujari (@Shradhapujari) | M4, M5 |
+| Setup, loader, VLM judge and judge runs, metrics, evaluation code (built; upkeep and reviews) | Mayuresh More (@MayureshMore) | M0, M2 |
+| Reviews | Zeel Patel (@zeelpatel2) | |
 | 50 own labels (shared) | all three, independently | M2 |
 
 ## Scan CSV schema (interface contract)

@@ -252,3 +252,52 @@ most two revisions.
   `scripts/judge_tune_scores.py` scores them and applies the rule, and writes
   `results/judge/armnet__armnetbench_v01_lerobot_so101/tune_prompts.md`. They are tuning evidence,
   not results. Results are reported in #9, on split: test only.
+
+## 2026-12-01 · D15 · SP leads P2 and takes over the remaining work
+
+Proposed by MM, as lead, on 2026-12-01. It takes effect when ZP and SP approve the PR that adds
+this entry. Until then D9 and the plan stand. It replaces the split in D9 for all work not done
+yet.
+
+* **Lead:** SP. SP owns the scope, the entries in this file, merges, and `docs/STATUS.md` before
+  the weekly sync.
+* **From ZP to SP, none of it started:**
+  * rule checks T10 and T11 (#11, #12);
+  * threshold calibration T12 (#13);
+  * `demo-qc scan` T13 (#14);
+  * HTML report T14 (#15).
+  What was agreed with ZP on #26 still holds: `CHECK_COLUMNS` and `CHECK_TIME_COLUMNS` in
+  `schema.py`, and second columns passed through `details`.
+* **From MM to SP:**
+  * `attach_judge` (I4), now part of #14;
+  * the evaluation results T8 (#9): running the report on the scan and the label files,
+    interpreting it, and the README results. The report code on #33 stays MM's.
+  * the integration run and P1 hand-off T9 (#10);
+  * new judge experiments, as new issues: an error analysis of the judge on the test split, and
+    a second judge model.
+* **Paper:** SP writes the first draft of the judge-comparison paper and runs the analyses it
+  needs. The author order is agreed in `paper/AUTHORS.md` before writing starts (CLAUDE.md
+  section 9).
+* **SP keeps** T15–T20 (#16–#21). Plan section 5, item 6 (issue severity across checks) is now
+  SP's to settle, since SP owns both the checks and the issue log.
+* **MM keeps** the code MM wrote (T1–T7 and the T8 code): fixes from reviews, questions about
+  it, and reviews of SP's PRs. MM still does MM's 50 labels (#22).
+* **ZP keeps** ZP's 50 labels (#23) and reviews SP's PRs.
+
+Credit stays with whoever did the work (`CONTRIBUTIONS.md`, CLAUDE.md section 10). MM's prototype
+of the checks and the scan on `mm/chore/prototype-snapshot` is not SP's work. SP either writes
+those parts fresh or starts from the prototype and records it in the reuse table.
+
+This is an exception to CLAUDE.md section 1 for P2: not every person owns a build workstream.
+ZP's P2 work is labels and reviews, and MM's is upkeep of finished code.
+
+Risks:
+* SP leads P2 and P3, and P3 has the rover hardware, which only SP can work on. With the cap of
+  two active workstreams (CLAUDE.md section 11), SP's P1 work (trial protocol, scoring) and P5
+  work (shared evaluation script, compute accounting, plots) wait while P2 and P3 are active,
+  unless the P1 lead (ZP) and the P5 lead (MM) reassign them.
+* P5 starts after P2's M3 (CLAUDE.md section 1). M3's results now wait on SP's scan, so P5's
+  start moves with it.
+* One person now does M1, the M3 results, M4 and M5 in turn, so the plan's weeks no longer
+  hold. SP sets new dates as lead.
+* MM or ZP reviews SP's PRs, since neither owns that work any more.

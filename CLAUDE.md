@@ -15,11 +15,13 @@ All three people work on all four projects. Each project has one lead and three 
 | Project | Repo | Lead | MM owns | ZP owns | SP owns |
 |---|---|---|---|---|---|
 | P1 SO-101 teleop + imitation learning | `so101-imitation-learning` | ZP | Training pipeline (ACT on Colab), statistical evaluation, running P2's QC tool on P1 data | Arm build, calibration, recording SOP, recording the demos (physical) | Trial protocol and scoring rubric, scoring trials from saved videos, failure analysis, generalization experiment |
-| P2 Demo QC + AI judge + issue log (P2 + P4 merged) | `robot-demo-qc` | MM | VLM judge, evaluation and statistics, integration (M0, M2, M3) | Rule-based checks and thresholds, scan CSV and HTML report (M1) | Issue log, clips, shift report, Gradio Space (M4, M5) |
+| P2 Demo QC + AI judge + issue log (P2 + P4 merged) | `robot-demo-qc` | SP (MM until D15) | Upkeep and reviews of the code MM built: loader, VLM judge, judge runs, metrics, evaluation code (M0, M2, T8 code) | 50 own labels and reviews (rule checks moved to SP by D15) | Rule-based checks, thresholds, scan and HTML report (M1); evaluation results, judge error analysis and integration (M3); issue log, clips, shift report, Gradio Space (M4, M5); paper first draft |
 | P3 ROS 2 rover (mapping, odometry, Nav2 only) | `ros2-rover` | SP | Networking: ROS 2/DDS over Wi-Fi, micro-ROS agent link, link-drop handling, remote access and monitoring, CI and Docker | URDF, Gazebo simulation, slam_toolbox and Nav2 configuration and tuning | Hardware build, wiring, ESP32 firmware and PID, odometry drift tests (physical) |
 | P5 Imitation vs RL on Push-T (minimum version) | `rl-vs-imitation-pusht` | MM | RL: Push-T wrapper for Stable-Baselines3, SAC with 3 seeds | Imitation: Diffusion Policy at 2–3 demo fractions | Shared evaluation script, compute and cost accounting, results pipeline and plots |
 
 Shared task in P2: all three label the same 50 episodes independently, so agreement can be measured between the three of you and against ArmnetBench's operators.
+
+Exception in P2 (decision D15 in `robot-demo-qc/docs/decisions.md`): SP leads and owns all remaining build work; MM's part is upkeep of code already built and ZP's is labels and reviews. Work done before D15 stays credited to whoever did it.
 
 - GitHub organization: `<github-org>` (all four repos live here).
 - Hugging Face organization: `<hf-org>` (all datasets and models).
