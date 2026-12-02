@@ -143,7 +143,7 @@ def validate_run(rec: dict) -> None:
 def read_runs(path: str | Path) -> pd.DataFrame:
     """Read and validate a judge-runs JSONL file. Contract fields come first, extras after."""
     rows = []
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
             if not line.strip():
                 continue
