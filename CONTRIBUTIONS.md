@@ -34,6 +34,9 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
   the tune split under a rule set beforehand and froze them (D14). Ran the judge on all 144 test
   episodes in the four setups. Wrote `scripts/judge_cost_time.py` and
   `scripts/judge_tune_scores.py`.
+- **T8 evaluation report, code** (#9, `mm/feat/evaluation-report`): `demo-qc evaluate` /
+  `scripts/evaluate.py` (judge setups, paired differences, rules vs. judge, label agreement, both
+  treatments) and `scripts/update_readme.py`; numbers follow once #7, #14 and #22–#24 are in.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
@@ -72,3 +75,4 @@ A PR that builds on code from `mm/chore/prototype-snapshot` adds a row here.
 | #5 | `demo_qc/labels.py` | `launch_labeler`, `episode_gif` (MM's own prototype code) | MM: three labels, per-person files, metadata-only loading, testable `LabelFile` and header |
 | #6 | `demo_qc/judge.py`, `demo_qc/backends/`, `configs/judge_prompts.yaml` | setups, prompts, verdict parsing, backends (MM's own prototype code) | MM: one provider per module, no refusal fallback, errors vs. final answers, first episode alone before the cap's estimate |
 | #8 | `demo_qc/metrics.py` | `binary_metrics`, bootstrap, paired difference, kappa (MM's own prototype code) | MM: vectorized resamples, NaN for undefined rates, balanced accuracy NaN unless both classes exist |
+| #9 | `demo_qc/evaluate.py`, `scripts/update_readme.py` | setup table, pairwise, layers, README markers (MM's own prototype code) | MM: frozen prompt version only, network errors as missing, three-rater agreement, README sections stop at the right heading |
