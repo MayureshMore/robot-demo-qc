@@ -122,20 +122,32 @@ def layer_table(preds: Mapping[str, pd.Series], truth: pd.Series, scan: pd.DataF
 
     for name, pred in rules.items():
         add(f"Rules: {name}", pred)
+    # The length check partly encodes the label on ArmnetBench (D1), so every count and the OR
+    # row also come without it (columns ending in _no_length).
+    variants = (
+        ("any rule flag", "", "Judge OR rules"),
+        ("any flag except length", "_no_length", "Judge OR rules except length"),
+    )
     for setup, judge in preds.items():
         common = judge.index.intersection(idx)
-        j, r = judge.loc[common], rules["any rule flag"].loc[common]
-        failures = truth.loc[common]
-        judge_missed, rules_missed = failures & ~j, failures & ~r
-        counts = {
-            "judge_missed": int(judge_missed.sum()),
-            "of_those_caught_by_rules": int((judge_missed & r).sum()),
-            "rules_missed": int(rules_missed.sum()),
-            "of_those_caught_by_judge": int((rules_missed & j).sum()),
-        }
+        j, failures = judge.loc[common], truth.loc[common]
+        judge_missed = failures & ~j
+        counts = {"judge_missed": int(judge_missed.sum())}
+        for name, suffix, _ in variants:
+            r = rules[name].loc[common]
+            rules_missed = failures & ~r
+            counts |= {
+                f"of_those_caught_by_rules{suffix}": int((judge_missed & r).sum()),
+                f"rules_missed{suffix}": int(rules_missed.sum()),
+                f"of_those_caught_by_judge{suffix}": int((rules_missed & j).sum()),
+            }
         add(f"Judge: {setup}", j, counts)
-        add(f"Judge OR rules: {setup}", j | r)
-    return pd.DataFrame(rows)
+        for name, _, layer in variants:
+            add(f"{layer}: {setup}", j | rules[name].loc[common])
+    df = pd.DataFrame(rows)
+    # Counts exist on the judge rows only; nullable ints keep them whole (1, not 1.0) elsewhere.
+    counts = [c for c in df.columns if c.startswith(("judge_missed", "of_those_caught", "rules_missed"))]
+    return df.astype({c: "Int64" for c in counts})
 
 
 def agreement_table(labels: Mapping[str, pd.Series], operator: pd.Series) -> pd.DataFrame:
@@ -295,8 +307,9 @@ def evaluate(
             for r in lt[lt["layer"].str.startswith("Judge: ")].itertuples():
                 md.append(
                     f"- {r.layer[7:]}: rules caught {r.of_those_caught_by_rules} of the {r.judge_missed} failures "
-                    f"the judge missed; the judge caught {r.of_those_caught_by_judge} of the {r.rules_missed} "
-                    "the rules missed."
+                    f"the judge missed ({r.of_those_caught_by_rules_no_length} without the length check); the "
+                    f"judge caught {r.of_those_caught_by_judge} of the {r.rules_missed} the rules missed "
+                    f"({r.of_those_caught_by_judge_no_length} of {r.rules_missed_no_length} without the length check)."
                 )
             md += ["", "Successful episodes were trimmed at success and failures were not (D1), so the length check "
                    "partly encodes the label here; the row without length is the fairer one.", ""]  # fmt: skip

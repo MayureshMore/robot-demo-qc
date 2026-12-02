@@ -113,6 +113,13 @@ def test_rules_and_judge_by_hand(inputs):
     last = layers.loc["Judge: last"]
     assert (last["judge_missed"], last["of_those_caught_by_rules"], last["rules_missed"]) == (1, 1, 0)
     assert layers.loc["Judge OR rules: last", "failure_recall"] == 1.0
+    # Without length (D1): only 12 keeps a rule flag, so the rules miss 5, which the judge catches.
+    no_len = ("of_those_caught_by_rules_no_length", "rules_missed_no_length", "of_those_caught_by_judge_no_length")
+    assert tuple(last[c] for c in no_len) == (1, 1, 1)
+    assert layers.loc["Judge OR rules except length: last", "failure_recall"] == 1.0
+    md = run(inputs)["markdown"]
+    assert "rules caught 1 of the 1 failures the judge missed (1 without the length check)" in md
+    assert "(1 of 1 without the length check)" in md
 
 
 def test_label_agreement_by_hand(inputs):
