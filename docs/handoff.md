@@ -2,6 +2,22 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-11-30 · driver: SP (#20)
+
+Done
+- T19 Gradio app (#20) on `sp/feat/gradio-app`, branched from `sp/feat/issue-drafts` (not
+  from the shift report; the app does not need it). `demo_qc/app.py`, `demo-qc app`; `[app]`
+  extra added with the same two lines as `mm/feat/labeling-app`. 8 tests in `tests/test_app.py`;
+  full suite 99 passed, 1 skipped (network) with Gradio installed. CI has no `[app]`, so the
+  `build_app` test skips there; the data tests run.
+- Checked in a browser on fixture issues with synthetic clips: picker, verdict, scores, issues
+  and clip update per episode; no console or server errors.
+
+Next
+- SP: push and open the PR (base `sp/feat/issue-drafts`).
+- SP: #21 Space, GIF, video, README: needs real data (ZP's scan #14, MM's judge runs #7) and
+  MM's evaluation report #9; the HF org is still a placeholder.
+
 ## 2026-11-30 · driver: SP (#18)
 
 Done
