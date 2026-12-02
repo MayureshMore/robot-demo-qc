@@ -224,7 +224,7 @@ def render_html(
 {thumbs_head}
 {"".join(strips)}
 <h2>Thresholds</h2>
-<p class="muted">p95 of each score on the profile's human demos, raised to a floor (D5, D14).</p>
+<p class="muted">p95 of each score on the profile's human demos, raised to a floor (D5, D16).</p>
 {th_table}
 </body></html>
 """

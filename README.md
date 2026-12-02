@@ -66,7 +66,7 @@ and the episode time of its worst moment (`demo_qc/checks.py`).
 
 Thresholds are not in code. Each is the 95th percentile of its score on a profile's human demos,
 raised to a floor where that percentile is degenerate, kept in `configs/thresholds.yaml`
-(decisions D5 and D14). To set thresholds for a new robot or dataset:
+(decisions D5 and D16). To set thresholds for a new robot or dataset:
 
 ```bash
 demo-qc calibrate lerobot/svla_so101_pickplace --profile svla_so101 --revision f641879e22172be7e8161d5e6c1503c2d2feb657
@@ -90,6 +90,12 @@ demos are expected, not errors.
 suboptimal episodes at the end but not failures (D1). So `length` flags failures partly because
 of how the dataset was cut, not because of the demo. The evaluation therefore reports "any rule
 flag" and "any flag except length" separately.
+
+**The camera check is off in the ArmnetBench scans.** Streaming the videos from the Hub stalled
+twice, so `scripts/scan_armnet.py` runs without it by default and the camera columns of
+`results/scan/armnet__armnetbench_v01_lerobot_so101/` are empty. The rules side of the
+evaluation on ArmnetBench is therefore six checks, not seven. `--sample-video` reruns the sample
+with the camera check.
 
 ## Results
 
@@ -170,4 +176,4 @@ Each owner adds entries for their own workstream.
   check used each joint's own extremes in the data as its limits, so ordinary motion at the end
   of a joint's travel counted as strained. Fix: the SO-100/SO-101 calibrated range (arm joints
   -100..100, gripper 0..100) goes in `configs/thresholds.yaml`; other robots still fall back to
-  the data range (D14).
+  the data range (D16).
