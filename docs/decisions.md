@@ -156,9 +156,9 @@ to the loader, at pinned commits: `lerobot/svla_so101_pickplace@f641879e`,
 What this rules out: a CI failure when LeRobot's API changes. The pin on 0.7.0 and the network
 test cover that.
 
-## 2026-11-30 · D14 · Thresholds: D5 confirmed, with the reference rules made explicit (ZP)
+## 2026-11-30 · D16 · Thresholds: D5 confirmed, with the reference rules made explicit (ZP)
 
-_Numbered D14 because D12 and D13 are taken on MM's judge branches._
+_Numbered D16: D12 and D13 are on the judge branches, D14 is the judge-prompt freeze (#32) and D15 the restructure (#41)._
 
 Confirms D5: each threshold is the 95th percentile of its score over a profile's human
 reference demos, raised to a floor, and lives only in `configs/thresholds.yaml`. Code has no

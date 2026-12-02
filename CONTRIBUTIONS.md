@@ -40,7 +40,7 @@ Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1).
 - **Threshold calibration** (#13, `zp/exp/thresholds`): `demo-qc calibrate` (p95 of human demos
   raised to floors, written as a profile in `configs/thresholds.yaml`), SO-101 joint limits in
   the YAML, the `svla_so101` profile measured on `lerobot/svla_so101_pickplace`
-  (`results/calibration/`), and decision D14 confirming D5.
+  (`results/calibration/`), and decision D16 confirming D5.
 
 ## Shradha Pujari (SP) · @Shradhapujari
 
