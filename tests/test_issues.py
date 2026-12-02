@@ -161,3 +161,21 @@ def test_cli_errors_exit_2_with_a_message(log, media, tmp_path, capsys):
     db = str(tmp_path / "issues.db")
     assert main(["issues", "resolve", "99", "--note", "x", "--db", db]) == 2
     assert "no issue 99" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("field", "value"), [("dataset", None), ("source", "robot")])
+def test_a_bad_row_raises_instead_of_looking_already_logged(log, media, field, value):
+    bad = draft()
+    setattr(bad, field, value)  # past Draft's own checks: the table is the last guard (D8)
+    with pytest.raises(sqlite3.IntegrityError):
+        log.add(bad, *media)
+    assert log.list() == []
+
+
+def test_media_paths_are_stored_with_forward_slashes(log, media):
+    from pathlib import PureWindowsPath
+
+    clip, shot = (PureWindowsPath(p.replace("/", "\\")) for p in media)  # as built on Windows
+    log.add(draft(), clip, shot)
+    (row,) = log.list()
+    assert (row["clip_path"], row["screenshot_path"]) == media

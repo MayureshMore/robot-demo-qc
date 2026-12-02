@@ -15,7 +15,7 @@ import sys
 from collections.abc import Iterable, Mapping
 from contextlib import closing
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePath
 
 import pandas as pd
 
@@ -49,6 +49,10 @@ class MediaMissing(RuntimeError):
     """An issue's clip or screenshot is missing or empty."""
 
 
+def _posix(path: str | PurePath) -> str:
+    return (path if isinstance(path, PurePath) else Path(path)).as_posix()
+
+
 def now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -78,11 +82,14 @@ class IssueLog:
         for what, p in (("clip", clip_path), ("screenshot", screenshot_path)):
             if not self.media_ok(p):
                 raise MediaMissing(f"{what} missing or empty: {p}")
+        # Skip only a duplicate under the partial unique index; NOT NULL and CHECK failures still raise.
+        # Paths are stored with "/" so a database made on Windows works on Mac and Linux, and back.
         cur = self._run(
-            "INSERT OR IGNORE INTO issues (dataset, episode_index, t_sec, type, severity, source, description,"
-            " clip_path, screenshot_path, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO issues (dataset, episode_index, t_sec, type, severity, source, description,"
+            " clip_path, screenshot_path, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT (dataset, episode_index, type, source) WHERE source != 'human' DO NOTHING",
             (draft.dataset, draft.episode_index, draft.t_sec, draft.type, draft.severity, draft.source,
-             draft.description, str(clip_path), str(screenshot_path), now()),
+             draft.description, _posix(clip_path), _posix(screenshot_path), now()),
         )  # fmt: skip
         return cur.lastrowid if cur.rowcount else None
 
