@@ -1,4 +1,5 @@
 import argparse
+import os
 import sys
 import types
 
@@ -44,3 +45,22 @@ def test_a_module_with_register_replaces_its_stub(monkeypatch, capsys):
     monkeypatch.setattr(cli.importlib, "import_module", lambda name: sys.modules.get(name, types.ModuleType(name)))
     assert cli.main(["report", "--since", "2026-11-30"]) == 0
     assert capsys.readouterr().out.strip() == "since 2026-11-30"
+
+
+def test_env_file_sets_only_missing_names_and_never_returns_values(tmp_path, monkeypatch):
+    env = tmp_path / ".env"
+    env.write_text(
+        "# keys for local runs\n"
+        "ANTHROPIC_API_KEY='sk-test-not-a-real-key'\n"
+        "export HF_TOKEN=hf_test_value\n"
+        "WANDB_API_KEY=\n"
+        "ALREADY_SET=from-file\n"
+        "not a variable line\n"
+    )
+    for name in ("ANTHROPIC_API_KEY", "HF_TOKEN", "WANDB_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ALREADY_SET", "from-shell")
+    assert cli.load_env_file(env) == ["ANTHROPIC_API_KEY", "HF_TOKEN"]  # names only
+    assert os.environ["ANTHROPIC_API_KEY"] == "sk-test-not-a-real-key" and os.environ["HF_TOKEN"] == "hf_test_value"
+    assert "WANDB_API_KEY" not in os.environ and os.environ["ALREADY_SET"] == "from-shell"
+    assert cli.load_env_file(tmp_path / "missing.env") == []

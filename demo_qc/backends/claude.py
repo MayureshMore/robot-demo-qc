@@ -48,26 +48,39 @@ class ClaudeBackend:
             client = anthropic.Anthropic()
         self.client = client
 
-    def complete(self, system: str, parts: Parts, schema: dict | None = None) -> Completion:
+    @staticmethod
+    def _messages(parts: Parts) -> list[dict]:
         content = []
         for kind, value in parts:
             if kind == "text":
                 content.append({"type": "text", "text": value})
             else:
                 data = base64.standard_b64encode(value).decode("utf-8")
-                content.append(
-                    {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}}
-                )
-        output_config: dict = {"effort": self.effort}
+                source = {"type": "base64", "media_type": "image/jpeg", "data": data}
+                content.append({"type": "image", "source": source})
+        return [{"role": "user", "content": content}]
+
+    def _output_config(self, schema: dict | None) -> dict:
+        config: dict = {"effort": self.effort}
         if schema is not None:
-            output_config["format"] = {"type": "json_schema", "schema": schema}
+            config["format"] = {"type": "json_schema", "schema": schema}
+        return config
+
+    def count_tokens(self, system: str, parts: Parts, schema: dict | None = None) -> int:
+        """Input tokens of the request `complete` would send. Token counting does not generate."""
+        resp = self.client.messages.count_tokens(
+            model=self.model, system=system, messages=self._messages(parts), output_config=self._output_config(schema)
+        )
+        return int(resp.input_tokens)
+
+    def complete(self, system: str, parts: Parts, schema: dict | None = None) -> Completion:
         t0 = time.perf_counter()
         resp = self.client.messages.create(
             model=self.model,
             max_tokens=self.max_tokens,
             system=system,
-            messages=[{"role": "user", "content": content}],
-            output_config=output_config,
+            messages=self._messages(parts),
+            output_config=self._output_config(schema),
         )
         latency = time.perf_counter() - t0
         u = resp.usage

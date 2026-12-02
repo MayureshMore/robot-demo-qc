@@ -24,11 +24,27 @@ Done
 - Repo made public at MM's request (2026-11-30), then `main` protected on GitHub: PR with 1 approval,
   3 CI checks, admins included, no force-push or deletion (D10). PR #1 now shows "review required".
 - T7 metrics (#8) on `mm/feat/metrics`, stacked on #30: `demo_qc/metrics.py`; 76 tests pass.
+- T6 (#7) run plan posted on the issue. Step 1 done on `mm/exp/judge-runs` (stacked on #31): resume
+  key includes the prompt version, `.env` loading, `--count-only`. 80 tests pass. No paid call yet.
+- No paid Anthropic key: judge model switched to `qwen2.5vl:7b` in Ollama on MM's Mac (D13). Free pilot on
+  tune episodes 81 and 114: nothing truncated (128k context; +1,063 input tokens per image), all
+  verdicts parsed, model seconds last 4.1 / key3 9.3 / even8 24.7 / skeptic 29.7. Ollama's prefix
+  reuse makes timing order-dependent, so runs go one setup at a time (D13). Update posted on #7.
+  Pilot files in `results/judge/armnet__armnetbench_v01_lerobot_so101/` are not committed.
+- T6 (#7) runs done. Tune split: prompt version 1 kept. Revision 1 lowered the mean balanced
+  accuracy of the four setups from 0.65 to 0.60, so the rule set before tuning dropped it. Prompts
+  frozen at `8bb4ced809cc` (D14, `9b211f8`). Test split: 144 episodes in 4 setups, 576 records, no
+  errors or non-answers, about 4.2 h on the Mac. Committed under
+  `results/judge/armnet__armnetbench_v01_lerobot_so101/`: `runs.jsonl`, `cost_time.{md,csv}` and
+  `tune_prompts.{md,csv}`, from the new `scripts/judge_cost_time.py` and
+  `scripts/judge_tune_scores.py`. 87 tests pass.
 
 Next
 - MM, ZP, SP: once #5 is merged, label your 50 episodes (#22–#24) with `demo-qc label`.
-- MM: next: T6 judge runs (#7) need a spending cap and MM's go-ahead; T8 report (#9) waits on #7,
-  ZP's scan (#14) and the three label files (#22–#24).
+- T8 report (#9): the judge's test records are the rows of `runs.jsonl` with `split == "test"`
+  and `prompts_sha == "8bb4ced809cc"`. The report still waits on ZP's scan (#14) and the three
+  label files (#22–#24).
+- Close #7 once PR #32 is merged.
 - SP: review #1, then #25 and #26. ZP: accept the invitation, then review #26 (I2, I3).
 - After #1 merges: rebase #25, #26 and the T2 PR onto `main` (force-push of MM's own branches; ask first).
 
