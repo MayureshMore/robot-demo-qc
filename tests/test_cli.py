@@ -19,7 +19,9 @@ def test_help_lists_every_planned_command_and_stubs_name_their_issue(capsys):
                 assert f"#{issue}" in out
 
 
-def test_stub_names_its_issue_and_owner(capsys):
+def test_stub_names_its_issue_and_owner(monkeypatch, capsys):
+    # Hide every module, so this keeps testing the stub after `scan` becomes a real command (#14).
+    monkeypatch.setattr(cli.importlib.util, "find_spec", lambda name: None)
     assert cli.main(["scan", "armnet/armnetbench_v01_lerobot_so101", "--no-video"]) == 2
     assert "issue #14, owner ZP" in capsys.readouterr().err
 
