@@ -172,7 +172,7 @@ def operator_labels(dataset: str, revision: str | None, cache: Path) -> pd.Serie
         df = eps[["episode_index", "success_class"]]
 
         def write(tmp: Path) -> None:
-            with tmp.open("w") as f:
+            with tmp.open("w", encoding="utf-8") as f:
                 f.write(f"# operator labels from {dataset}@{revision}\n")
                 df.to_csv(f, index=False)
 
@@ -321,7 +321,7 @@ def evaluate(
         tables["agreement"] = at
 
     out.mkdir(parents=True, exist_ok=True)
-    _atomic_write(out / "evaluation.md", lambda tmp: tmp.write_text("\n".join(md).rstrip() + "\n"))
+    _atomic_write(out / "evaluation.md", lambda tmp: tmp.write_text("\n".join(md).rstrip() + "\n", encoding="utf-8"))
     for name, df in tables.items():
         df = df.assign(tool_commit=tool_commit(), config_sha=csha)
         _atomic_write(out / f"{name}.csv", lambda tmp, df=df: df.to_csv(tmp, index=False))

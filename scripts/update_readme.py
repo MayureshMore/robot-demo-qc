@@ -50,18 +50,18 @@ def render(results: str, headings: list[str]) -> str:
 
 
 def update(readme: Path, root: Path = ROOT) -> int:
-    text = readme.read_text()
+    text = readme.read_text(encoding="utf-8")
     changed = 0
     for name, (path, headings) in SOURCES.items():
         pattern = re.compile(rf"(<!-- results:{name} -->)(.*?)(<!-- /results:{name} -->)", re.S)
         if not pattern.search(text):
             continue
         src = root / path
-        body = render(src.read_text(), headings) if src.exists() else ""
+        body = render(src.read_text(encoding="utf-8"), headings) if src.exists() else ""
         body = body or f"_Not generated yet: `{path}` is missing._"
         text = pattern.sub(lambda m, body=body: f"{m.group(1)}\n{body}\n{m.group(3)}", text)
         changed += 1
-    readme.write_text(text)
+    readme.write_text(text, encoding="utf-8")
     return changed
 
 
