@@ -32,8 +32,12 @@ Next
   whether SP's P1 and P5 work waits or is reassigned (D15 risks). T25 runs on SP's laptop; if it
   can't, SP plans the run and MM runs it on his Mac (D15).
 
+- D17 (`mm/docs/merge-commits`): P2 merges with "Create a merge commit" from now on. #26–#28
+  merge back to back once SP re-reviews #27 (#26 approved by ZP on 2026-12-02); no rebase
+  is needed above a merge, and teammates' PRs stay as they are.
+
 Blockers
-- #26 needs an approval; #27 needs SP's re-review (changes requested).
+- #27 needs SP's re-review (changes requested); then #26–#28 merge.
 
 ## 2026-12-01 · driver: MM
 

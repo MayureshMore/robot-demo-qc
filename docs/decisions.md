@@ -305,3 +305,26 @@ Risks:
 * SP does the M3 results, M4 and M5 in turn, so the plan's weeks no longer hold. SP sets new
   dates as lead.
 * MM or ZP reviews SP's PRs; MM or SP reviews ZP's.
+
+## 2026-12-02 · D17 · P2 merges pull requests with merge commits
+
+Decided by MM, as lead, on 2026-12-02. For this repo it replaces "Rebase and merge" in CLAUDE.md
+section 3; ZP and SP review it on its PR. (D16 is ZP's thresholds entry on #44.)
+
+Why: "Rebase and merge" gives every merged commit a new SHA. In a stack, each merge then forces a
+rebase of every PR above it, MM's, ZP's and SP's, and `main`'s stale-review rule resets the next
+PR's approval once it moves onto `main`. That is how #26 lost ZP's approval. New SHAs also break
+the `tool_commit` that results cite, which is why the `prov/<sha>` tags exist.
+
+"Create a merge commit" keeps every commit as it is: same SHA, same author and committer. So:
+* every line in `main` still shows who wrote it, which was the point of the rebase rule;
+* merging a PR does not change the PR above it, so nobody rebases and approvals stay valid;
+* the `tool_commit` SHAs in `results/` stay on `main`.
+
+How: merge in stack order with "Create a merge commit". Before deleting a merged branch,
+retarget the next PR to `main` (CLAUDE.md section 3). Never squash: it would credit a whole PR
+to one author. A PR that conflicts with `main` gets `main` merged into it, not a rebase.
+
+Cost: `main`'s history is not linear; `git log --first-parent main` shows one line per PR. The
+`prov/<sha>` tags stay; they are harmless. Other repos keep CLAUDE.md's rule unless their lead
+decides otherwise.
