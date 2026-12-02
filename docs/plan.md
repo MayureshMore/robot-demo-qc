@@ -262,7 +262,7 @@ These get their own issue numbers when created, so the T-number + 1 rule stops a
 | ID | Title | Milestone | Acceptance criteria | Blocked by |
 |---|---|---|---|---|
 | T24 | Judge error analysis on the test split | M3 | A script in `scripts/` writes `results/eval/judge_errors.{md,csv}`: errors per setup by task, human vs. policy and operator class; confidence on right vs. wrong verdicts; wrong verdicts shown with clips and the model's reason | T8 |
-| T25 | Second judge model on the test split | M3 | Model, quantization, settings and machine (SP's laptop; D15) recorded in a decision entry before the run, with timings not compared to D13's; same frozen prompts and frames (D14); records for the 144 test episodes; paired bootstrap against `qwen2.5vl:7b` in the report | T6, T8 |
+| T25 | Second judge model on the test split | M3 | Model, quantization, settings and machine (SP's laptop, or MM's Mac if hers can't run it; D15) recorded in a decision entry before the run; same frozen prompts and frames (D14); records for the 144 test episodes; paired bootstrap against `qwen2.5vl:7b` in the report | T6, T8 |
 | T26 | Paper: author order and first draft | after M3 | `paper/AUTHORS.md` agreed by all three before writing starts; every number traced to a `results/` file and commit; one full read by MM or ZP (CLAUDE.md section 9) | T8, T24 |
 
 ## 4. What can start now and what waits

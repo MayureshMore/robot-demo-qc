@@ -272,7 +272,10 @@ plan stand. It replaces the split in D9 for MM's work not done yet.
   * new judge experiments, as new issues: an error analysis of the judge on the test split, and
     a second judge model. The second model runs on SP's own laptop (MM, on #41). Its decision
     entry names the machine, and its seconds per episode are not compared with the first run's
-    on MM's Mac (D13); the accuracy numbers are.
+    on MM's Mac (D13); the accuracy numbers are. If SP's laptop cannot run it, SP plans the run
+    (model, settings, decision entry, command) and MM runs it on his Mac. `CONTRIBUTIONS.md`
+    then credits the plan and analysis to SP and the run to MM, and the timings are comparable
+    with D13.
 * **Paper:** SP writes the first draft of the judge-comparison paper and runs the analyses it
   needs. The author order is agreed in `paper/AUTHORS.md` before writing starts (CLAUDE.md
   section 9).

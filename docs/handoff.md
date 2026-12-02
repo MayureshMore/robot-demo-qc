@@ -29,7 +29,8 @@ Next
 - Merge #26 once it has an approval, then the rest in order. Each merge means rebasing the stack
   above it.
 - SP accepted D15 on #41 (comment, not yet an approval). At the sync: ZP (P1) and MM (P5) settle
-  whether SP's P1 and P5 work waits or is reassigned (D15 risks). T25 runs on SP's laptop (D15).
+  whether SP's P1 and P5 work waits or is reassigned (D15 risks). T25 runs on SP's laptop; if it
+  can't, SP plans the run and MM runs it on his Mac (D15).
 
 Blockers
 - #26 needs an approval; #27 needs SP's re-review (changes requested).
