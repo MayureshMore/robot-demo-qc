@@ -1,6 +1,6 @@
 # Status
 
-Updated by the lead (MM) before the weekly sync.
+Updated by the lead before the weekly sync: SP since D15, MM before.
 
 ## Week of 2026-11-30
 

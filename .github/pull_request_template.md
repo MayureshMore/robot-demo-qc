@@ -19,8 +19,8 @@
 Refs #
 
 ## Workstream and owner
-- Workstream: <!-- M0/M2/M3 setup, judge, evaluation (MM) · M1 checks and report (ZP) · M4/M5 issues, clips, app (SP) -->
-- Owner: <!-- @MayureshMore · @zeelpatel2 · @Shradhapujari -->
+- Workstream: <!-- since D15: M3 results and integration, M4/M5 issues, clips, app, paper (SP) · M1 checks and report (ZP) · upkeep of the loader, judge, metrics and evaluation code (MM) · labels (all) -->
+- Owner: <!-- @Shradhapujari · @MayureshMore · @zeelpatel2 -->
 - Reviewer: <!-- someone who does not own this workstream -->
 
 ## Checklist

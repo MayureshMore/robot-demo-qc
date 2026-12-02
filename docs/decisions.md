@@ -252,3 +252,56 @@ most two revisions.
   `scripts/judge_tune_scores.py` scores them and applies the rule, and writes
   `results/judge/armnet__armnetbench_v01_lerobot_so101/tune_prompts.md`. They are tuning evidence,
   not results. Results are reported in #9, on split: test only.
+
+## 2026-12-01 · D15 · SP leads P2 and takes over MM's remaining work
+
+Proposed by MM, as lead, on 2026-12-01. Revised the same day after ZP's comment on #41: ZP has
+M1 built on local `zp/` branches (all seven checks, `demo-qc calibrate`, `demo-qc scan`,
+`scripts/scan_armnet.py` and the HTML report, as ZP reported; not pushed yet), so M1 stays with
+ZP. It takes effect when ZP and SP approve the PR that adds this entry. Until then D9 and the
+plan stand. It replaces the split in D9 for MM's work not done yet.
+
+* **Lead:** SP. SP owns the scope, the entries in this file, merges, and `docs/STATUS.md` before
+  the weekly sync.
+* **From MM to SP:**
+  * `attach_judge` (I4), which ZP's `scan` (#14) calls. ZP and SP settle on #14 whether ZP's
+    branch already covers it.
+  * the evaluation results T8 (#9): running the report on ZP's scan and the three label files,
+    interpreting it, and the README results. The report code on #33 stays MM's.
+  * the integration run and P1 hand-off T9 (#10);
+  * new judge experiments, as new issues: an error analysis of the judge on the test split, and
+    a second judge model. The second model runs on SP's own laptop (MM, on #41). Its decision
+    entry names the machine, and its seconds per episode are not compared with the first run's
+    on MM's Mac (D13); the accuracy numbers are. If SP's laptop cannot run it, SP plans the run
+    (model, settings, decision entry, command) and MM runs it on his Mac. `CONTRIBUTIONS.md`
+    then credits the plan and analysis to SP and the run to MM, and the timings are comparable
+    with D13.
+* **Paper:** SP writes the first draft of the judge-comparison paper and runs the analyses it
+  needs. The author order is agreed in `paper/AUTHORS.md` before writing starts (CLAUDE.md
+  section 9).
+* **SP keeps** T15–T20 (#16–#21). Plan section 5, item 6 (issue severity across checks) is
+  settled by SP and ZP together, since it joins ZP's check scores to SP's issue log. SP decides
+  as lead if they disagree.
+* **ZP keeps** M1: T10–T14 (#11–#15). What was agreed on #26 still holds: `CHECK_COLUMNS` and
+  `CHECK_TIME_COLUMNS` in `schema.py`, and second columns passed through `details`. ZP also does
+  ZP's 50 labels (#23) and reviews.
+* **MM keeps** the code MM wrote (T1–T7 and the T8 code): fixes from reviews, questions about
+  it, and reviews of SP's and ZP's PRs. MM still does MM's 50 labels (#22).
+
+Credit stays with whoever did the work (`CONTRIBUTIONS.md`, CLAUDE.md section 10).
+
+This is an exception to CLAUDE.md section 1 for P2: MM no longer owns a build workstream. MM's P2
+work is upkeep of finished code and reviews.
+
+Risks:
+* SP leads P2 and P3, and P3 has the rover hardware, which only SP can work on. With the cap of
+  two active workstreams (CLAUDE.md section 11), SP's P1 work (trial protocol, scoring) and P5
+  work (shared evaluation script, compute accounting, plots) wait while P2 and P3 are active,
+  unless the P1 lead (ZP) and the P5 lead (MM) reassign them. Open, raised by SP on #41: ZP for
+  P1 and MM for P5 settle at the weekly sync whether that work waits or is reassigned, and the
+  answer is added here.
+* P5 starts after P2's M3 (CLAUDE.md section 1). M3's results now wait on SP's evaluation run,
+  after ZP's scan and the three label files.
+* SP does the M3 results, M4 and M5 in turn, so the plan's weeks no longer hold. SP sets new
+  dates as lead.
+* MM or ZP reviews SP's PRs; MM or SP reviews ZP's.

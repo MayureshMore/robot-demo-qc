@@ -6,11 +6,18 @@ this file adds the order, the interfaces between workstreams, and the issue list
 Updated on 2026-12-01 after SP's review of #25: I3–I6 and the test fixtures now match the code
 on the open PRs, and sections 4 and 5 are current.
 
+**Owners changed by D15 (2026-12-01):** SP is the lead and takes over MM's remaining work. ZP
+keeps M1. Work done before D15 stays credited to whoever did it. The owners in sections 2 and 3
+are updated to match.
+
 | Workstream | Owner | Milestones | Branch prefix |
 |---|---|---|---|
-| Setup, VLM judge, evaluation and statistics, integration | MM | M0, M2, M3 | `mm/` |
 | Rule-based checks, thresholds, scan CSV and HTML report | ZP | M1 | `zp/` |
+| Evaluation results, judge error analysis, second judge model, integration (from MM) | SP | M3 | `sp/` |
 | Issue log, clips, shift report, Gradio Space | SP | M4, M5 | `sp/` |
+| Paper: first draft | SP | after M3 | `sp/` |
+| Setup, loader, VLM judge and judge runs, metrics, evaluation code (built; upkeep) | MM | M0, M2 | `mm/` |
+| Reviews | MM for both; ZP for SP's; SP for ZP's | | |
 | 50 own labels | all three, independently | M2 | per person |
 
 ## 1. Milestones, weeks and dependencies
@@ -76,7 +83,7 @@ class VideoSource(Protocol):
 - T1 ships `VideoSource` as a protocol plus an in-memory fake for tests; T2 ships the real
   PyAV + Hub implementation.
 
-### I2 · Check result (type in `demo_qc/schema.py`; computed in `demo_qc/checks.py`, owner ZP; used by MM)
+### I2 · Check result (type in `demo_qc/schema.py`; computed in `demo_qc/checks.py`, owner ZP; used by SP and MM)
 
 ```python
 @dataclass
@@ -127,7 +134,7 @@ prompts_sha, tool_commit, created_at`
 - A rerun skips keys that already have a final answer (a verdict, a refusal or an unparseable
   reply). A network or frame error is retried on the next run and appends a new record. A new
   version of `configs/judge_prompts.yaml` (a new `prompts_sha`) is judged afresh.
-- MM provides `attach_judge(scan_df, runs_df, setup, model) -> DataFrame`, which `scan` calls to
+- SP writes `attach_judge(scan_df, runs_df, setup, model) -> DataFrame` (moved from MM by D15; ZP and SP settle on #14 whether ZP's branch covers it), which ZP's `scan` calls to
   fill the three judge columns.
 
 ### I5 · Issue log (owner SP, `demo_qc/issues.py`, `issues.db`; `Draft` type in `demo_qc/schema.py`; used by MM and the app)
@@ -205,7 +212,7 @@ Every issue's acceptance criteria also include tests passing in CI and `CONTRIBU
 updated. Labels: `owner:<initials>`, `ws:<workstream>`, `type:<type>`; plus `blocked` while a
 blocker is open.
 
-### MM · `ws:judge-eval`
+### MM · `ws:judge-eval` (T8's results and T9 moved to SP by D15; T8's code stays MM's)
 
 | ID | Title | Milestone | Acceptance criteria | Blocked by |
 |---|---|---|---|---|
@@ -248,9 +255,24 @@ blocker is open.
 | T22 | Label 50 episodes (ZP) | ZP | `labels/own_50_zp.csv` complete, done blind | T4 |
 | T23 | Label 50 episodes (SP) | SP | `labels/own_50_sp.csv` complete, done blind | T4 |
 
+### SP · added by D15
+
+These get their own issue numbers when created, so the T-number + 1 rule stops at T23.
+
+| ID | Title | Milestone | Acceptance criteria | Blocked by |
+|---|---|---|---|---|
+| T24 | Judge error analysis on the test split | M3 | A script in `scripts/` writes `results/eval/judge_errors.{md,csv}`: errors per setup by task, human vs. policy and operator class; confidence on right vs. wrong verdicts; wrong verdicts shown with clips and the model's reason | T8 |
+| T25 | Second judge model on the test split | M3 | Model, quantization, settings and machine (SP's laptop, or MM's Mac if hers can't run it; D15) recorded in a decision entry before the run; same frozen prompts and frames (D14); records for the 144 test episodes; paired bootstrap against `qwen2.5vl:7b` in the report | T6, T8 |
+| T26 | Paper: author order and first draft | after M3 | `paper/AUTHORS.md` agreed by all three before writing starts; every number traced to a `results/` file and commit; one full read by MM or ZP (CLAUDE.md section 9) | T8, T24 |
+
 ## 4. What can start now and what waits
 
 - **Done:** PR #1 merged on 2026-12-01 after ZP's review. T1 is PR #26.
+- **Since D15, SP's order:** finish the open PRs (#34–#36, #39, #40); `attach_judge` with ZP's
+  scan (#14); T8's results once ZP's scan and the three label files are in, then T24 and T25;
+  then T9 and T20; then T26. SP's 50 labels (T23) fit in once #5 is merged. SP sets the dates
+  as lead.
+- **ZP:** opens the M1 PRs (#11–#15) from the `zp/` branches; the sample scan feeds T8.
 - **After T1:** T2, T5 and T7 (MM); T10 and T11 (ZP); T15 and T16 (SP), all in parallel.
 - **After T2:** T3, then T4 and T21–T23; T12 (ZP).
 - **Longest chain:** T1 → T2 → T3 → T4 → labels (T21–T23) → T8 → T20.
@@ -267,9 +289,9 @@ blocker is open.
    (credited in `CONTRIBUTIONS.md`) or write it fresh.
 6. Open: issue severity across checks. Severity from the score column alone ranks a dark
    camera at 0, since the camera check's score column is `camera_frozen`, and the scales
-   differ between checks (jerk vs. judge confidence). MM and ZP settle it, for example the
-   worse of the two camera values or score ÷ threshold, before SP changes #36 (raised by SP
-   on #26 and #39).
+   differ between checks (jerk vs. judge confidence). Since D15, SP and ZP settle it together,
+   with SP deciding as lead if they disagree; options include the worse of the two camera
+   values or score ÷ threshold (raised by SP on #26 and #39).
 
 SP's answers (review of #25, 2026-12-01): 1 yes, done in #39 with a decisions entry; 2 yes;
 3 agreed; 5 wrote T15–T19 fresh, with two prototype ideas credited in `CONTRIBUTIONS.md`.

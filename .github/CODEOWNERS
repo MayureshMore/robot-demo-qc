@@ -1,23 +1,31 @@
 # Reviews are requested from the owner of every path a PR touches.
 # The last matching pattern wins. Owners need write access to the repo for this to work.
+# Owners since decision D15 (docs/decisions.md): SP leads and takes over MM's remaining work.
 
-# Lead (MM): everything not listed below, including repo setup, docs and CI
-*                               @MayureshMore
+# Lead (SP): everything not listed below, including docs, CI and the paper
+*                               @Shradhapujari
 
-# MM: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3)
+# MM: code MM built (loader, judge, labeling app, CLI). MM keeps it working and reviews changes.
 /demo_qc/load.py                @MayureshMore
+/demo_qc/video.py               @MayureshMore
 /demo_qc/provenance.py          @MayureshMore
 /demo_qc/judge.py               @MayureshMore
+/demo_qc/backends/              @MayureshMore
 /demo_qc/labels.py              @MayureshMore
-/demo_qc/evaluate.py            @MayureshMore
+/demo_qc/metrics.py             @MayureshMore
 /demo_qc/cli.py                 @MayureshMore
 /configs/judge_prompts.yaml     @MayureshMore
 /configs/sample.yaml            @MayureshMore
-/scripts/                       @MayureshMore
-/notebooks/                     @MayureshMore
 /tests/test_load*.py            @MayureshMore
+/tests/test_video*.py           @MayureshMore
 /tests/test_judge*.py           @MayureshMore
-/tests/test_evaluate*.py        @MayureshMore
+/tests/test_metrics*.py         @MayureshMore
+
+# SP and MM: evaluation code MM built, results and experiments SP runs
+/demo_qc/evaluate.py            @Shradhapujari @MayureshMore
+/scripts/                       @Shradhapujari @MayureshMore
+/notebooks/                     @Shradhapujari @MayureshMore
+/tests/test_evaluate*.py        @Shradhapujari @MayureshMore
 
 # ZP: rule-based checks, thresholds, scan CSV and HTML report (M1)
 /demo_qc/checks.py              @zeelpatel2

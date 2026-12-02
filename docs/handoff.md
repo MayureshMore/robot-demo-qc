@@ -2,6 +2,39 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-02 · driver: MM
+
+Done
+- #25 (plan) merged into `main` with "Rebase and merge" after ZP's approval. #26 was retargeted
+  to `main` before `mm/docs/plan` was deleted; the move reset ZP's approval on #26.
+- ZP opened M1 as #42–#46 and approved #25, #27, #28, #31, #32, #37 and #38.
+- Fixes from ZP's reviews:
+  - #29: the labeling page no longer shows the episode index or length (blind labels, D7; D1).
+  - #30: a reply without JSON counts only when it names exactly one class (new D12 bullet). No
+    record of the test run used this fallback, so no result changes.
+  - UTF-8 for every text read and write: #26, #28, #30, #32 and #33.
+  - #33: rules vs. judge also without the length check, with the counts as whole numbers.
+- Stack rebuilt onto `main` in one pass. Each branch differs from before only by these fixes;
+  100 tests pass at the top.
+- Reviewed SP's #35, #36, #39 and #40 (comments). Main point: judge drafts in #36 must filter on
+  `prompts_sha`, or the tune episodes use the rejected prompts.
+- Rebase steps posted: ZP's on #42 (whole chain on `mm/data/eval-sample`, #45 on #44), an update
+  for SP on #34.
+
+Next
+- ZP: rebase #42–#46 with the steps on #42, re-approve #26, and rerun the tests on Windows.
+- SP: re-review #27, rebase with the steps on #34, answer the reviews, and review #41.
+- MM: label the 50 episodes (#22) now that the page hides index and length; review #42–#46
+  once they are rebased.
+- Merge #26 once it has an approval, then the rest in order. Each merge means rebasing the stack
+  above it.
+- SP accepted D15 on #41 (comment, not yet an approval). At the sync: ZP (P1) and MM (P5) settle
+  whether SP's P1 and P5 work waits or is reassigned (D15 risks). T25 runs on SP's laptop; if it
+  can't, SP plans the run and MM runs it on his Mac (D15).
+
+Blockers
+- #26 needs an approval; #27 needs SP's re-review (changes requested).
+
 ## 2026-12-01 · driver: MM
 
 Done
@@ -20,17 +53,31 @@ Done
 - Stack #25–#38 rebased again and force-pushed. Each branch differs from before only by these
   fixes; all authors kept. The `prov/<sha>` tags are unchanged.
 - 97 tests pass at the top of the stack (`mm/fix/atomic-write-and-fixtures`).
+- Replies to SP's reviews posted on #25, #26 and #27; updated rebase steps for her five branches
+  posted on #34.
+- D15 proposed in #41 (`mm/docs/restructure-sp`, on #38): SP becomes P2 lead and takes over
+  MM's remaining work (T8 results, T9, `attach_judge`, new judge experiments, the paper's first
+  draft). Revised the same day after ZP's comment on #41: ZP has M1 built on local `zp/`
+  branches, so M1 (#11–#15) stays with ZP. CLAUDE.md, CODEOWNERS, README, plan, CONTRIBUTIONS
+  and the PR template match it.
 
 Next
+- ZP and SP: review #41. It takes effect when both approve; until then nothing changes.
+- ZP: push the `zp/` branches and open the M1 PRs (#11–#15).
+- After D15 takes effect, MM: reassign #9 and #10 to SP (label `owner:sp`), create issues for
+  T24–T26, and copy the P2 row and its note in CLAUDE.md to the other three repos through
+  their PRs.
 - SP: re-review #27, and approve #25 if the plan changes cover the review. Rebase #34–#36, #39
   and #40 onto the new stack (updated steps on #34).
-- MM and ZP: settle issue severity across checks (plan section 5, item 6) before SP changes #36.
-- ZP: start #11, including `CHECK_COLUMNS` and `CHECK_TIME_COLUMNS`.
+- Issue severity across checks (plan section 5, item 6): SP and ZP once D15 takes effect;
+  until then MM and ZP.
 - Reviews of SP's #35, #36, #39 and #40 (MM or ZP).
 - Still open from 2026-11-30: label 50 episodes once #5 merges; close #7 once #32 merges.
 
 Blockers
 - #25 still needs an approval; nothing reaches `main` until it has one.
+- D15 needs both approvals on #41. ZP agreed in a comment to everything except moving M1, and
+  the revision leaves M1 with ZP.
 
 ## 2026-11-30 · driver: MM
 
