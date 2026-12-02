@@ -132,7 +132,7 @@ def build_sample_file(
     If the file already lists episodes and the new draw differs, raise SampleChanged unless `force`.
     """
     path = Path(path)
-    old = path.read_text()
+    old = path.read_text(encoding="utf-8")
     doc = yaml.safe_load(old)
     d = doc["definition"]
     meta = (episodes_meta or _episodes_meta)(d["dataset"], d.get("revision"))
@@ -152,13 +152,13 @@ def build_sample_file(
             f"{path} no longer matches what its definition draws (the definition, the dataset or the code "
             "changed). Pass --force only if no result depends on this sample yet."
         )
-    _atomic_write(path, lambda tmp: tmp.write_text(text))
+    _atomic_write(path, lambda tmp: tmp.write_text(text, encoding="utf-8"))
     return path, "redrawn" if doc.get("episodes") else "written"
 
 
 def read_sample(path: str | Path = DEFAULT_SAMPLE, split: str | None = None) -> tuple[pd.DataFrame, dict]:
     """(episodes, definition). `split` keeps only 'tune' or 'test' episodes."""
-    doc = yaml.safe_load(Path(path).read_text())
+    doc = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     if not doc.get("episodes"):
         raise SchemaError(f"{path} lists no episodes yet; run `demo-qc sample`")
     df = pd.DataFrame(doc["episodes"])
