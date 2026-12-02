@@ -54,6 +54,7 @@ Ownership rules:
 - PR description: what, why, how it was tested, results with W&B run IDs or `results/` file paths, screenshots or GIFs for anything visual.
 - The PR is opened by the workstream owner from their own GitHub account. Claude Code may open it with `gh` only when the gh account logged in is that owner's; otherwise it prepares the title and body for the owner to paste on github.com.
 - Merge rules: CI green, 1 approval from a human other than the author (from their own GitHub account), "Rebase and merge" so every commit keeps its real author in `main`'s history, delete the branch. Claude Code never approves a PR.
+- Exception, P2 (`robot-demo-qc`, decision D17): use "Create a merge commit" instead. It keeps every commit's SHA and real author, so stacked PRs need no rebase after a merge and approvals stay valid. Never squash. Retarget the next PR to `main` before deleting a merged branch.
 - `main` is protected: no direct pushes, required review, required CI.
 
 ## 4. Commits
