@@ -101,3 +101,10 @@ def test_cli_report_shift(log, tmp_path, capsys):
     assert str(out) in capsys.readouterr().out
     assert main([*args[:3], "nonsense", *args[4:], "--out", str(out)]) == 2
     assert "since" in capsys.readouterr().err
+
+
+def test_overlapping_scans_count_each_episode_once(log, tmp_path):
+    md = shift_report("2026-11-30", [SCAN, SCAN], tmp_path / "issues.db", tmp_path / "shift.md").read_text()
+    assert "Episodes scanned: **4** (fixture/demo: 4)" in md
+    assert "| idle | 1 |" in section(md, "Flags by check")
+    assert "| failure | 1 |" in section(md, "Judge verdicts")

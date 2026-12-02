@@ -31,6 +31,8 @@ def shift_report(since: str, scan_paths: Sequence[str | Path], db_path: str | Pa
     start = start.tz_localize("UTC") if start.tzinfo is None else start.tz_convert("UTC")
     scan = pd.concat([read_scan(p) for p in scan_paths], ignore_index=True)
     scan = scan[pd.to_datetime(scan["scanned_at"], utc=True) >= start]
+    # Scans may overlap (the sample's scan and the scan of all rollouts): count each episode once, latest scan.
+    scan = scan.sort_values("scanned_at", kind="stable").drop_duplicates(["dataset", "episode_index"], keep="last")
     log = IssueLog(db_path)
     open_issues = log.list(status="open")
     out_path = Path(out_path)
