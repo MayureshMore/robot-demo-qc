@@ -1,9 +1,12 @@
 #!/bin/sh
 # Refuse any push that would update or delete main. main changes only through a reviewed
-# pull request merged on github.com. GitHub branch protection is not available on this
-# private repo (it needs GitHub Pro), so this guard stands in for it on this machine.
+# pull request merged on github.com. GitHub branch protection enforces that on the server
+# (D10); this hook is a second guard on this machine against an accidental push.
 #
-# Install once per clone:  ln -sf ../../.githooks/pre-push .git/hooks/pre-push
+# Install once per clone (any OS, including Git Bash on Windows):
+#   cp .githooks/pre-push .git/hooks/pre-push
+# Copy it again after this file changes. Don't use core.hooksPath instead: pre-commit
+# refuses to install its hooks while core.hooksPath is set.
 # git calls this with one line per ref: <local ref> <local sha> <remote ref> <remote sha>
 
 status=0
