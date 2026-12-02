@@ -9,15 +9,15 @@ Done
   calibrate and `svla_so101` (#13) → #45 scan and ArmnetBench scans (#14, on
   `mm/data/eval-sample`) → #46 HTML report, example and README section (#15).
 - `armnet_teleop` profile from 328 human demos, test split excluded (D14).
-- `results/scan/armnet_sample.csv` (192 episodes, input for #9) and `results/scan/armnet_all.csv`
+- `results/scan/armnet__armnetbench_v01_lerobot_so101/sample.csv` (192 episodes, input for #9) and `all.csv`
   (2,499 episodes), both without the camera check.
 - Reviews: approved #25, #27, #28, #31, #32, #37, #38; comments on #29, #30, #33, #36; comment on
   #41 (keeping M1).
 
 Next
 - ZP: address review on #42–#46; rerun the sample scan with video if streaming allows, then
-  replace `armnet_sample.csv`; label 50 episodes (#23) after #29 merges.
-- MM: `results/scan/armnet_sample.csv` is ready for `demo-qc evaluate --scan`.
+  replace `sample.csv`; label 50 episodes (#23) after #29 merges.
+- MM: `results/scan/armnet__armnetbench_v01_lerobot_so101/sample.csv` is ready for `demo-qc evaluate --scan`.
 
 Blockers
 - Streaming ArmnetBench video from the Hub stalled twice on the sample scan (once at 50/192, once
