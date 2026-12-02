@@ -169,6 +169,10 @@ Decided before any judge run (#6), so the M3 numbers cannot shape it.
   or an unparseable reply is an answer: no verdict, scored as failure (D6), never redone. A
   network or frame error is not an answer: the next run retries it, and evaluation reads the last
   record per key.
+* A reply that is not JSON counts only when it names exactly one class (`success`/`succeeded`
+  or `failure`/`failed`); naming both, or neither, makes it an unparseable reply. Added on
+  2026-12-02 after ZP's review of #30. Every record of the test run (#32) has a JSON verdict with
+  a confidence, so no result depends on this.
 * No server-side refusal fallback. It would let a different model answer inside the same call,
   and the comparison must know which model gave each verdict. `served_by` records the model the
   provider reports.

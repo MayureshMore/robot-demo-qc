@@ -93,7 +93,11 @@ def episode_frames(video, ep_index: int, cameras: Sequence[str], duration_s: flo
 
 
 def parse_verdict(text: str) -> dict:
-    """{verdict, confidence, reason} from a reply: JSON, JSON inside prose, or a clear word."""
+    """{verdict, confidence, reason} from a reply: JSON, JSON inside prose, or one clear class word.
+
+    Without JSON, the reply counts only when it names exactly one class: "success or failure" or
+    "not a success: failure" is an unparseable reply (D12), not the first word found.
+    """
     text = (text or "").strip()
     for candidate in [text, *re.findall(r"\{.*?\}", text, flags=re.S), *re.findall(r"\{.*\}", text, flags=re.S)]:
         try:
@@ -106,10 +110,10 @@ def parse_verdict(text: str) -> dict:
             except (TypeError, ValueError):
                 conf = None
             return {"verdict": obj["verdict"].lower(), "confidence": conf, "reason": str(obj.get("reason", ""))[:500]}
-    m = re.search(r"\b(success|failure|succeeded|failed)\b", text, flags=re.I)
-    if m:
-        verdict = "success" if m.group(1).lower().startswith("succ") else "failure"
-        return {"verdict": verdict, "confidence": None, "reason": text[:300]}
+    words = re.findall(r"\b(success|failure|succeeded|failed)\b", text, flags=re.I)
+    classes = {"success" if w.lower().startswith("succ") else "failure" for w in words}
+    if len(classes) == 1:
+        return {"verdict": classes.pop(), "confidence": None, "reason": text[:300]}
     return {"verdict": None, "confidence": None, "reason": text[:300]}
 
 

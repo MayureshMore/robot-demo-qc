@@ -145,6 +145,10 @@ def test_claude_request_follows_the_api_reference():
         ('{"verdict": "success", "confidence": 0.8, "reason": "ring on peg"}', "success", 0.8),
         ('Looking at frame 8: {"verdict": "failure", "confidence": "high", "reason": "dropped"} done', "failure", None),
         ("The robot failed to grasp the cube.", "failure", None),
+        ("The arm succeeded.", "success", None),
+        # Both classes named: not the first word found, but an unparseable reply (D12).
+        ("I can't tell whether this is a success or a failure", None, None),
+        ("Not a success: the cube fell, so failure", None, None),
         ("I cannot tell from these frames.", None, None),
         ("", None, None),
     ],
