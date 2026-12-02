@@ -164,10 +164,12 @@ def test_label_file_resumes_and_saves_atomically(drawn, tmp_path):
 
 
 def test_the_app_text_cannot_reveal_policy_or_outcome():
+    # No policy, label, episode index or length: the index hints at the source, the length at
+    # failure (D1), so neither may reach the page (D7).
     params = set(inspect.signature(episode_header).parameters)
-    assert params == {"pos", "total", "done", "ep_index", "task", "duration_s"}
-    text = episode_header(0, 50, 0, 8, "Put the eye drops into the basket", 25.15)
-    assert text.startswith("### Episode 8 · 1 of 50 · 0 labeled") and "25.1 s" in text
+    assert params == {"pos", "total", "done", "task"}
+    text = episode_header(0, 50, 0, "Put the eye drops into the basket")
+    assert text == "### Episode 1 of 50 · 0 labeled\n**Task:** Put the eye drops into the basket"
 
 
 def test_episode_gif_puts_cameras_side_by_side():

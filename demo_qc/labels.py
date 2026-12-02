@@ -249,12 +249,15 @@ class LabelFile:
         _atomic_write(self.path, lambda tmp: self.df.to_csv(tmp, index=False))
 
 
-def episode_header(pos: int, total: int, done: int, ep_index: int, task: str, duration_s: float) -> str:
-    """Everything the app says about an episode. It takes no policy or label, so it cannot show one."""
-    return (
-        f"### Episode {ep_index} · {pos + 1} of {total} · {done} labeled\n"
-        f"**Task:** {task}  \n**Length:** {duration_s:.1f} s"
-    )
+def episode_header(pos: int, total: int, done: int, task: str) -> str:
+    """Everything the app says about an episode, which keeps the labeler blind (D7).
+
+    It takes no policy, label, episode index or length. The index hints at human vs. policy,
+    since ArmnetBench numbers episodes by source, and the length hints at failure, since
+    successful episodes are trimmed at the end and failures are not (D1). The GIF has a fixed
+    frame count, so it doesn't show the length either.
+    """
+    return f"### Episode {pos + 1} of {total} · {done} labeled\n**Task:** {task}"
 
 
 def side_by_side(frames: Sequence[np.ndarray]) -> np.ndarray:
@@ -309,14 +312,14 @@ def launch_labeler(
     def clip(ep: int) -> str:
         if ep not in cache:
             gif = base64.b64encode(episode_gif(video, ep, cams, duration(ep))).decode()
-            cache[ep] = f'<img alt="Episode {ep}" src="data:image/gif;base64,{gif}" style="max-width:100%">'
+            cache[ep] = f'<img alt="Episode clip" src="data:image/gif;base64,{gif}" style="max-width:100%">'
         return cache[ep]
 
     def show(pos):
         pos = int(np.clip(pos, 0, len(labels) - 1))
         row = labels.df.iloc[pos]
         ep = int(row["episode_index"])
-        head = episode_header(pos, len(labels), labels.done, ep, first_task(meta.loc[ep, "tasks"]), duration(ep))
+        head = episode_header(pos, len(labels), labels.done, first_task(meta.loc[ep, "tasks"]))
         try:
             html = clip(ep)
         except Exception as e:  # show the error in the app instead of crashing it
