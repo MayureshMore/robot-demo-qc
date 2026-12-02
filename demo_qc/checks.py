@@ -31,7 +31,14 @@ import pandas as pd
 
 from demo_qc.load import Episode, parse_episode_spec, resolve_camera
 from demo_qc.provenance import REPO_ROOT, stamp, tool_commit
-from demo_qc.schema import CHECK_NAMES, SCAN_COLUMNS, SCAN_NUMBER_COLUMNS, CheckResult, write_scan
+from demo_qc.schema import (
+    CHECK_NAMES,
+    CHECK_TIME_COLUMNS,
+    SCAN_COLUMNS,
+    SCAN_NUMBER_COLUMNS,
+    CheckResult,
+    write_scan,
+)
 
 NAN = math.nan
 THRESHOLDS_PATH = REPO_ROOT / "configs" / "thresholds.yaml"
@@ -599,7 +606,7 @@ def _calibrate_command(args: argparse.Namespace) -> int:
 
 # Appended after the 22 contract columns (I3): number of flags, then each check's worst moment,
 # which SP's issue drafts use to cut one clip per flagged check (#18).
-SCAN_EXTRA_COLUMNS = ("n_flags", *(f"t_{name}" for name in CHECK_NAMES), "profile")
+SCAN_EXTRA_COLUMNS = ("n_flags", *CHECK_TIME_COLUMNS, "profile")
 
 
 def _severity(r: CheckResult) -> float:
