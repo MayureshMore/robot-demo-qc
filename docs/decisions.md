@@ -115,7 +115,9 @@ D8 is confirmed, with these details fixed by #16:
 - One SQLite table `issues` with exactly `ISSUE_COLUMNS`; `CHECK` constraints keep `source` in
   `ISSUE_SOURCES` and `status` in `ISSUE_STATUSES`.
 - Uniqueness is enforced by the database, not by app code: a partial unique index on
-  (dataset, episode_index, type, source) `WHERE source != 'human'`, and `INSERT OR IGNORE`.
+  (dataset, episode_index, type, source) `WHERE source != 'human'`, and an insert with
+  `ON CONFLICT (...) WHERE source != 'human' DO NOTHING`, which skips only that duplicate: a row
+  that breaks NOT NULL or a CHECK still raises (`INSERT OR IGNORE` would hide it as a duplicate).
   Re-drafting a scan adds nothing and leaves existing rows as they are, so a resolved issue
   stays resolved. Human issues are never deduplicated.
 - `add` refuses (raises `MediaMissing`, writes no row) unless the clip and the screenshot both

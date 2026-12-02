@@ -64,7 +64,10 @@ def write_clip(
         head = list(itertools.islice(frames, 2))  # two frame times give the frame rate
         if not head:
             raise ValueError(f"no frames in episode {ep_index}, {camera}, {t_start}-{t_end} s")
-        rate = Fraction(1 / (head[1][0] - head[0][0])).limit_denominator(1001) if len(head) == 2 else Fraction(30)
+        if len(head) == 2:
+            rate = Fraction(1 / (head[1][0] - head[0][0])).limit_denominator(1001)
+        else:  # one frame: the source's rate if it says (PackedVideo and FakeVideo do), else 30
+            rate = Fraction(getattr(video, "fps", None) or 30).limit_denominator(1001)
         h, w = (d - d % 2 for d in head[0][1].shape[:2])
 
         def write(tmp: Path) -> None:
