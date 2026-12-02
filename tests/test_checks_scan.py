@@ -17,7 +17,7 @@ from demo_qc.checks import (
     worst_moment,
 )
 from demo_qc.schema import CHECK_NAMES, SCAN_COLUMNS, CheckResult, read_scan, write_scan
-from demo_qc.testing import make_episode
+from demo_qc.testing import FakeVideo, make_episode
 
 FPS = 30.0
 THRESHOLDS = {
@@ -158,3 +158,12 @@ def test_scan_command_without_a_profile_fails(files, capsys):
 def test_every_thresholded_score_has_a_scan_column():
     assert set(THRESHOLD_KEYS) <= set(SCAN_COLUMNS)
     assert pd.Index(SCAN_EXTRA_COLUMNS).is_unique
+
+
+def test_scan_counts_episodes_whose_video_cannot_be_read():
+    broken = FakeVideo({i: 10.0 for i in range(3)}, cameras=("observation.images.wrist",))  # no front camera
+    eps = [make_episode(i, seed=i, video=broken) for i in range(3)]
+    cfg = QCConfig(thresholds=dict(THRESHOLDS), profile="test")
+    df = scan_episodes(eps, DatasetContext.from_episodes(eps, cfg), cfg, "fake/demos")
+    assert df.attrs["unreadable_video"] == 3
+    assert df["camera_frozen"].isna().all() and not df["flags"].str.contains("camera").any()

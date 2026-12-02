@@ -8,7 +8,7 @@ Done
 - M1 on five stacked PRs: #42 joint checks (#11) → #43 camera, tracking, limits (#12) → #44
   calibrate and `svla_so101` (#13) → #45 scan and ArmnetBench scans (#14, on
   `mm/data/eval-sample`) → #46 HTML report, example and README section (#15).
-- `armnet_teleop` profile from 328 human demos, test split excluded (D14).
+- `armnet_teleop` profile from 328 human demos, test split excluded (D16).
 - `results/scan/armnet__armnetbench_v01_lerobot_so101/sample.csv` (192 episodes, input for #9) and `all.csv`
   (2,499 episodes), both without the camera check.
 - Reviews: approved #25, #27, #28, #31, #32, #37, #38; comments on #29, #30, #33, #36; comment on

@@ -672,11 +672,16 @@ def scan_episodes(
     skip: Iterable[str] = (),
     progress: Callable[[int], None] | None = None,
 ) -> pd.DataFrame:
-    """Run every check on every episode; a DataFrame that passes `validate_scan`."""
+    """Run every check on every episode; a DataFrame that passes `validate_scan`.
+
+    `df.attrs["unreadable_video"]` counts the episodes with a camera whose frames couldn't be read.
+    """
     scanned_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    commit, rows = tool_commit(), []
+    commit, rows, unreadable = tool_commit(), [], 0
     for i, ep in enumerate(episodes, 1):
-        rows.append(scan_row(ep, run_checks(ep, ctx, cfg, skip), dataset, scanned_at, commit, cfg.profile))
+        results = run_checks(ep, ctx, cfg, skip)
+        unreadable += bool("camera" in results and results["camera"].details.get("unreadable"))
+        rows.append(scan_row(ep, results, dataset, scanned_at, commit, cfg.profile))
         if progress:
             progress(i)
     df = pd.DataFrame(rows, columns=[*SCAN_COLUMNS, *SCAN_EXTRA_COLUMNS])
@@ -684,7 +689,9 @@ def scan_episodes(
     df[numbers] = df[numbers].astype(float).round(4)
     df["episode_index"] = df["episode_index"].astype(int)
     df["n_flags"] = df["n_flags"].astype(int)
-    return df.sort_values("episode_index", kind="stable").reset_index(drop=True)
+    df = df.sort_values("episode_index", kind="stable").reset_index(drop=True)
+    df.attrs["unreadable_video"] = unreadable
+    return df
 
 
 def _scan_command(args: argparse.Namespace) -> int:
@@ -721,6 +728,10 @@ def _scan_command(args: argparse.Namespace) -> int:
     out = Path(args.out or REPO_ROOT / "results" / "scan" / f"{args.repo_id.split('/')[-1]}.csv")
     write_scan(df, out)
     print(f"wrote {out}: {len(df)} episodes, {(df['n_flags'] > 0).sum()} with at least one flag", file=sys.stderr)
+    if df.attrs.get("unreadable_video"):
+        print(
+            f"  {df.attrs['unreadable_video']} episodes had video that couldn't be read (not flagged)", file=sys.stderr
+        )
     return 0
 
 

@@ -4,7 +4,7 @@
 
 Writes, in order:
 1. profile `armnet_teleop` in configs/thresholds.yaml, calibrated on ArmnetBench's human demos with
-   the sample's test split kept out (D14), camera skipped (streaming every teleop video is not
+   the sample's test split kept out (D16), camera skipped (streaming every teleop video is not
    needed for a threshold whose floor applies on clean demos), and its scores in
    results/calibration/armnet_teleop_scores.{csv,md};
 2. results/scan/armnet__armnetbench_v01_lerobot_so101/sample.csv: the 192 episodes of
