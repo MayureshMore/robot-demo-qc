@@ -270,7 +270,9 @@ plan stand. It replaces the split in D9 for MM's work not done yet.
     interpreting it, and the README results. The report code on #33 stays MM's.
   * the integration run and P1 hand-off T9 (#10);
   * new judge experiments, as new issues: an error analysis of the judge on the test split, and
-    a second judge model.
+    a second judge model. The second model runs on SP's own laptop (MM, on #41). Its decision
+    entry names the machine, and its seconds per episode are not compared with the first run's
+    on MM's Mac (D13); the accuracy numbers are.
 * **Paper:** SP writes the first draft of the judge-comparison paper and runs the analyses it
   needs. The author order is agreed in `paper/AUTHORS.md` before writing starts (CLAUDE.md
   section 9).
@@ -292,7 +294,9 @@ Risks:
 * SP leads P2 and P3, and P3 has the rover hardware, which only SP can work on. With the cap of
   two active workstreams (CLAUDE.md section 11), SP's P1 work (trial protocol, scoring) and P5
   work (shared evaluation script, compute accounting, plots) wait while P2 and P3 are active,
-  unless the P1 lead (ZP) and the P5 lead (MM) reassign them.
+  unless the P1 lead (ZP) and the P5 lead (MM) reassign them. Open, raised by SP on #41: ZP for
+  P1 and MM for P5 settle at the weekly sync whether that work waits or is reassigned, and the
+  answer is added here.
 * P5 starts after P2's M3 (CLAUDE.md section 1). M3's results now wait on SP's evaluation run,
   after ZP's scan and the three label files.
 * SP does the M3 results, M4 and M5 in turn, so the plan's weeks no longer hold. SP sets new
