@@ -2,6 +2,36 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-02 · driver: MM
+
+Done
+- #25 (plan) merged into `main` with "Rebase and merge" after ZP's approval. #26 was retargeted
+  to `main` before `mm/docs/plan` was deleted; the move reset ZP's approval on #26.
+- ZP opened M1 as #42–#46 and approved #25, #27, #28, #31, #32, #37 and #38.
+- Fixes from ZP's reviews:
+  - #29: the labeling page no longer shows the episode index or length (blind labels, D7; D1).
+  - #30: a reply without JSON counts only when it names exactly one class (new D12 bullet). No
+    record of the test run used this fallback, so no result changes.
+  - UTF-8 for every text read and write: #26, #28, #30, #32 and #33.
+  - #33: rules vs. judge also without the length check, with the counts as whole numbers.
+- Stack rebuilt onto `main` in one pass. Each branch differs from before only by these fixes;
+  100 tests pass at the top.
+- Reviewed SP's #35, #36, #39 and #40 (comments). Main point: judge drafts in #36 must filter on
+  `prompts_sha`, or the tune episodes use the rejected prompts.
+- Rebase steps posted: ZP's on #42 (whole chain on `mm/data/eval-sample`, #45 on #44), an update
+  for SP on #34.
+
+Next
+- ZP: rebase #42–#46 with the steps on #42, re-approve #26, and rerun the tests on Windows.
+- SP: re-review #27, rebase with the steps on #34, answer the reviews, and review #41.
+- MM: label the 50 episodes (#22) now that the page hides index and length; review #42–#46
+  once they are rebased.
+- Merge #26 once it has an approval, then the rest in order. Each merge means rebasing the stack
+  above it.
+
+Blockers
+- #26 needs an approval; #27 needs SP's re-review (changes requested).
+
 ## 2026-12-01 · driver: MM
 
 Done
