@@ -25,8 +25,7 @@ Updated by the lead (MM) before the weekly sync.
   7 issues (#16–#21, #24) are assigned.
 - HF org and W&B team are placeholders in CLAUDE.md. ZP's git email is needed before ZP's
   first commit on this machine.
-- No GitHub branch protection on a private repo without Pro: review and CI on `main` are team
-  rules only (D10).
+- None for `main`: since 2026-11-30 the repo is public and `main` is protected on GitHub (D10).
 
 ### Risks
 - Camera checks read frames from the Hub with range requests; a first try on ArmnetBench was

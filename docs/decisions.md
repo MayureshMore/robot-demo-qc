@@ -140,6 +140,11 @@ Limits: `git push --no-verify` skips the hook, and the GitHub web UI can still m
 approval or green CI. Required review and required CI stay team rules until the repo gets
 branch protection (GitHub Pro, or a public repo).
 
+Amended 2026-11-30: MM made the repo public, and `main` now has GitHub branch protection: a pull
+request with 1 approval (stale approvals dismissed), the three CI checks (`Lint and format`,
+`Secret scan`, `Tests`) passing, rules applied to admins, no force-push, no deletion. The local
+pre-push hook stays as a second guard on this machine.
+
 ## 2026-11-30 · D11 · LeRobot is optional; CI runs without PyTorch
 
 Decides plan section 5, item 4. Only opening a dataset needs LeRobot (`DemoDataset`,
@@ -155,3 +160,25 @@ to the loader, at pinned commits: `lerobot/svla_so101_pickplace@f641879e`,
 
 What this rules out: a CI failure when LeRobot's API changes. The pin on 0.7.0 and the network
 test cover that.
+
+## 2026-11-30 · D12 · How judge runs count answers, errors and money
+
+Decided before any judge run (#6), so the M3 numbers cannot shape it.
+
+* One record per (episode, setup, model) in `results/judge/<dataset>/runs.jsonl` (I4). A refusal
+  or an unparseable reply is an answer: no verdict, scored as failure (D6), never redone. A
+  network or frame error is not an answer: the next run retries it, and evaluation reads the last
+  record per key.
+* A reply that is not JSON counts only when it names exactly one class (`success`/`succeeded`
+  or `failure`/`failed`); naming both, or neither, makes it an unparseable reply. Added on
+  2026-12-02 after ZP's review of #30. Every record of the test run (#32) has a JSON verdict with
+  a confidence, so no result depends on this.
+* No server-side refusal fallback. It would let a different model answer inside the same call,
+  and the comparison must know which model gave each verdict. `served_by` records the model the
+  provider reports.
+* A paid backend does not start without `--max-usd`. Cost comes from the token counts the
+  provider returns times per-token prices; built-in prices are those in the Claude API reference
+  on 2026-11-30, any other model needs `--price-in/--price-out`. Cache tokens are priced as input,
+  which overstates cost slightly and keeps the cap on the safe side. Spend already in the file
+  counts; the cap can be passed by at most the episodes in flight (`--workers`).
+* Prompts are tuned on `split: tune` only; every record carries the hash of the prompt file.
