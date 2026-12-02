@@ -23,10 +23,12 @@ Done
   paid call made.
 - Repo made public at MM's request (2026-11-30), then `main` protected on GitHub: PR with 1 approval,
   3 CI checks, admins included, no force-push or deletion (D10). PR #1 now shows "review required".
+- T7 metrics (#8) on `mm/feat/metrics`, stacked on #30: `demo_qc/metrics.py`; 76 tests pass.
 
 Next
 - MM, ZP, SP: once #5 is merged, label your 50 episodes (#22–#24) with `demo-qc label`.
-- MM: next: T7 metrics (#8); T6 judge runs (#7) need a spending cap and MM's go-ahead.
+- MM: next: T6 judge runs (#7) need a spending cap and MM's go-ahead; T8 report (#9) waits on #7,
+  ZP's scan (#14) and the three label files (#22–#24).
 - SP: review #1, then #25 and #26. ZP: accept the invitation, then review #26 (I2, I3).
 - After #1 merges: rebase #25, #26 and the T2 PR onto `main` (force-push of MM's own branches; ask first).
 
