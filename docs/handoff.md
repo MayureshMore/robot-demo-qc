@@ -2,6 +2,22 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-11-30 · driver: SP (#16)
+
+Done
+- T15 issue log (#16) on `sp/feat/issue-log`, branched from `mm/feat/interfaces`: D8 confirmed
+  in `docs/decisions.md`; `demo_qc/issues.py`; 18 tests in `tests/test_issues.py`; full suite 53
+  passed; pre-commit clean.
+- `tests/test_cli.py`: the help test now requires an issue number only for commands still
+  stubbed (it failed as soon as a real module registered `issues`).
+
+Next
+- SP: push and open the PR (base `mm/feat/interfaces`). Then #18 `issues draft`, which needs
+  this branch and `sp/feat/clips` (#17, PR #34) together.
+
+Blockers
+- This branch and `sp/feat/clips` both edit SP's section of `CONTRIBUTIONS.md` and the top of
+  this file; expect a small conflict when the second one is rebased onto `main`.
 ## 2026-11-30 · driver: SP
 
 Done

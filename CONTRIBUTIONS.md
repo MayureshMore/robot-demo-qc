@@ -34,6 +34,11 @@ Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1).
 
 Workstream: issue log, clips, shift report, Gradio Space (M4, M5).
 
+- **T15 issue log** (#16, `sp/feat/issue-log`): confirmed D8 with details (new decisions entry);
+  `demo_qc/issues.py` with `IssueLog` (SQLite; no row without non-empty clip and screenshot;
+  idempotent re-drafts through a partial unique index; guarded `open → in_progress → resolved`;
+  `check` for missing media) and `demo-qc issues list|start|resolve|check`; 18 tests. Written
+  from the interfaces, not from the prototype.
 - **T16 clips and screenshots** (#17, `sp/feat/clips`): `demo_qc/clips.py` with `clip_window`
   (±5 s clamped to the episode; no time = the end), `write_clip` (H.264 MP4, yuv420p,
   `+faststart`, frame rate from frame times, odd sizes cropped to even) and `write_screenshot`
