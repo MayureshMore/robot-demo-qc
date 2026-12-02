@@ -7,6 +7,7 @@ columns filled) and, optionally, the issue log (I5) with its clips.
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,10 +37,18 @@ class AppData:
     @classmethod
     def load(cls, scan_path: str | Path, db_path: str | Path | None = None) -> AppData:
         scan = read_scan(scan_path).sort_values("episode_index").reset_index(drop=True)
+        datasets = sorted(scan["dataset"].unique())
+        if len(datasets) != 1:  # the picker keys on episode_index alone, as `issues draft` does
+            raise ValueError(f"the app shows one dataset per scan CSV, got {datasets}")
         if db_path is None:
             return cls(scan, [], None)
         log = IssueLog(db_path)
         return cls(scan, log.list(), log.path.parent)
+
+    def media_dirs(self) -> list[str]:
+        """The folders holding the issues' clips and screenshots: all the page needs to serve."""
+        files = [self.media_root / i[k] for i in self.issues for k in ("clip_path", "screenshot_path")]
+        return sorted({str(f.parent) for f in files})
 
     def choices(self) -> list[tuple[str, int]]:
         """(label, episode index) for the episode picker."""
@@ -109,7 +118,12 @@ def register(subparsers) -> None:
 
 
 def _run(a) -> int:
-    data = AppData.load(a.scan, a.db)
-    allowed = [str(data.media_root)] if data.media_root else []
-    build_app(data).launch(server_port=a.port, allowed_paths=allowed)
+    try:
+        data = AppData.load(a.scan, a.db)
+    except ValueError as e:
+        print(f"demo-qc app: {e}", file=sys.stderr)
+        return 2
+    # Only the media folders, never the database's folder: that is often the repo root (.env, code),
+    # and on the Space the page is public.
+    build_app(data).launch(server_port=a.port, allowed_paths=data.media_dirs())
     return 0

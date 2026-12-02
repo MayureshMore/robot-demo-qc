@@ -91,4 +91,17 @@ def test_cli_app_serves_the_media_folder(db, tmp_path, monkeypatch):
     monkeypatch.setattr(app, "build_app", lambda data: FakeDemo())
     assert main(["app", "--scan", str(SCAN), "--db", str(db), "--port", "7861"]) == 0
     assert launched["server_port"] == 7861
-    assert launched["allowed_paths"] == [str(tmp_path)]  # Gradio serves only files it is allowed to
+    # Gradio serves only allowed files: the media folders, not the database's folder (.env, code).
+    assert launched["allowed_paths"] == [str(tmp_path / "media" / "fixture__demo")]
+
+
+def test_a_scan_with_two_datasets_is_refused(tmp_path, capsys):
+    from demo_qc.cli import main
+
+    scan = read_scan(SCAN)
+    scan.loc[0, "dataset"] = "other/set"
+    scan.to_csv(tmp_path / "scan.csv", index=False)
+    with pytest.raises(ValueError, match="one dataset"):
+        AppData.load(tmp_path / "scan.csv")
+    assert main(["app", "--scan", str(tmp_path / "scan.csv")]) == 2
+    assert "one dataset" in capsys.readouterr().err
