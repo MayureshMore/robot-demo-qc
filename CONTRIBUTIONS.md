@@ -48,6 +48,10 @@ Workstream: issue log, clips, shift report, Gradio Space (M4, M5).
   flagged check, judge drafts per judge failure from runs for one setup or from the scan),
   `materialize` (clip and screenshot first, then the row; already-logged drafts skipped before
   encoding) and `demo-qc issues draft`; 13 tests, including draft → list → resolve end to end.
+- **T18 shift report** (#19, `sp/feat/shift-report`): `demo_qc/shift.py` with `shift_report` and
+  `demo-qc report shift --since` (scans, flags by check, judge verdicts, open issues by type, top 5
+  with clip links); `scripts/shift_example.py` → `examples/shift_report.md`; decision entry for
+  `shift.py`; 10 tests.
 
 ## Shared task: 50 own labels
 
