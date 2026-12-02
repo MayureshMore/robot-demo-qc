@@ -19,6 +19,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
   `FakeVideo`), `provenance.py`, and the `demo-qc` CLI with per-module commands; 35 tests.
 - **T2 loader** (#3, `mm/feat/loader`): `PackedVideo` (PyAV, local or Hub range reads, episode offsets
   in one place) and `DemoDataset` (LeRobot → `Episode`s); LeRobot optional (D11).
+- **T3 evaluation sample** (#4, `mm/data/eval-sample`): `demo-qc sample`, deterministic and
+  outcome-blind; the ArmnetBench sample drawn into `configs/sample.yaml`.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
@@ -53,3 +55,4 @@ A PR that builds on code from `mm/chore/prototype-snapshot` adds a row here.
 | #2 | `demo_qc/provenance.py` | `tool_commit`, `config_hash` (MM's own prototype code) | MM: added `stamp()`; 'unknown' outside git |
 | #2 | `demo_qc/load.py` | `Episode` fields (MM's own prototype code) | MM: added `source`, `label`, checks; video reader left for #3 |
 | #3 | `demo_qc/video.py`, `demo_qc/load.py` | `VideoSource` decoding and `DemoDataset` (MM's own prototype code) | MM: split reader from loader, `from_arrays` for tests, videos not downloaded by default |
+| #4 | `demo_qc/labels.py` | `draw_sample` (MM's own prototype code) | MM: row-order independent, no timestamp in the file, rerun checks instead of overwriting |

@@ -94,6 +94,10 @@ rotating over the 7 policies within each task, seed 0, outcome not used for sele
 there. 50 own labels come from the test split; the label files and the labeling app show
 neither the operator label nor the policy name.
 
+Drawn 2026-11-30 with `demo-qc sample` (#4) and committed in `configs/sample.yaml`: 192 episodes,
+every task 12 teleop + 12 policy covering all 7 policies, 48 tune / 144 test, 50 own-label
+episodes. Running `demo-qc sample` again checks that the file is unchanged.
+
 Amended 2026-11-29 (team kickoff): all three team members label the same 50 episodes
 independently, one file each (`labels/own_50_<initials>.csv`). Agreement is measured between
 the three of us and between each of us and the operators.
