@@ -41,6 +41,9 @@ Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1).
   raised to floors, written as a profile in `configs/thresholds.yaml`), SO-101 joint limits in
   the YAML, the `svla_so101` profile measured on `lerobot/svla_so101_pickplace`
   (`results/calibration/`), and decision D16 confirming D5.
+- **Scan** (#14, `zp/feat/scan`): `demo-qc scan` writing the scan CSV (22 contract columns, then
+  `n_flags`, `t_<check>` and `profile`), `scripts/scan_armnet.py`, the `armnet_teleop` profile,
+  and the scans in `results/scan/` (the 192-episode sample for #9 and all 2,499 episodes).
 
 ## Shradha Pujari (SP) · @Shradhapujari
 

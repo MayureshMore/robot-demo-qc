@@ -2,6 +2,28 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-01 · driver: ZP
+
+Done
+- M1 on five stacked PRs: #42 joint checks (#11) → #43 camera, tracking, limits (#12) → #44
+  calibrate and `svla_so101` (#13) → #45 scan and ArmnetBench scans (#14, on
+  `mm/data/eval-sample`) → #46 HTML report, example and README section (#15).
+- `armnet_teleop` profile from 328 human demos, test split excluded (D14).
+- `results/scan/armnet_sample.csv` (192 episodes, input for #9) and `results/scan/armnet_all.csv`
+  (2,499 episodes), both without the camera check.
+- Reviews: approved #25, #27, #28, #31, #32, #37, #38; comments on #29, #30, #33, #36; comment on
+  #41 (keeping M1).
+
+Next
+- ZP: address review on #42–#46; rerun the sample scan with video if streaming allows, then
+  replace `armnet_sample.csv`; label 50 episodes (#23) after #29 merges.
+- MM: `results/scan/armnet_sample.csv` is ready for `demo-qc evaluate --scan`.
+
+Blockers
+- Streaming ArmnetBench video from the Hub stalled twice on the sample scan (once at 50/192, once
+  at 100/192), so the camera check has no ArmnetBench numbers yet.
+- #29 shows length and episode index to the labeler; fix before labeling (comment on #29).
+
 ## 2026-11-30 · driver: MM
 
 Done
