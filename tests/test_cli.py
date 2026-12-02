@@ -1,3 +1,4 @@
+import argparse
 import sys
 import types
 
@@ -6,20 +7,26 @@ import pytest
 from demo_qc import cli
 
 
-def test_help_lists_every_planned_command(capsys):
+def test_help_lists_every_planned_command_and_stubs_name_their_issue(capsys):
+    sub = next(a for a in cli.build_parser()._actions if isinstance(a, argparse._SubParsersAction))
     with pytest.raises(SystemExit):
         cli.main(["--help"])
     out = capsys.readouterr().out
-    for module, _, commands in cli.PLANNED:
-        built = cli.importlib.util.find_spec(module) and hasattr(cli.importlib.import_module(module), "register")
+    for _, _, commands in cli.PLANNED:
         for name, _, issue in commands:
-            assert name in out
-            assert built or f"#{issue}" in out  # a stub names its issue; a real module replaces it
+            assert name in sub.choices and name in out
+            func = sub.choices[name].get_default("func")  # None when the module sets it on sub-actions
+            if func is not None and func.__qualname__.startswith("_stub"):
+                assert f"#{issue}" in out
 
 
-def test_stub_names_its_issue_and_owner(capsys):
-    assert cli.main(["scan", "armnet/armnetbench_v01_lerobot_so101", "--no-video"]) == 2
+def test_stub_names_its_issue_and_owner(monkeypatch, capsys):
+    # Hide every module, so this holds whichever workstreams have registered their commands.
+    monkeypatch.setattr(cli.importlib.util, "find_spec", lambda name: None)
+    assert cli.main(["scan", "armnet/armnetbench_v01_lerobot_so101"]) == 2
     assert "issue #14, owner ZP" in capsys.readouterr().err
+    assert cli.main(["issues", "draft"]) == 2
+    assert "issue #18, owner SP" in capsys.readouterr().err
 
 
 def test_no_command_prints_help(capsys):

@@ -120,6 +120,8 @@ def test_window_with_no_frames_raises(tmp_path):
 def test_one_frame_window_still_makes_a_clip(tmp_path):
     out = write_clip(grey_video(), 0, FRONT, 0.5, 0.5, tmp_path / "one.mp4", codec=CODEC)
     assert [frame_in_episode(f, 0) for f in decode(out)] == [5]
+    with av.open(str(out)) as f:
+        assert f.streams.video[0].average_rate == FPS  # the source's rate, not a guess
 
 
 def test_clip_and_screenshot_from_a_packed_file_use_episode_time(packed_video, tmp_path):  # noqa: F811
