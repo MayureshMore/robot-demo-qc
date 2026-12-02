@@ -223,10 +223,21 @@ def test_camera_flags_a_dark_video_in_its_second_column():
     assert "camera_dark" in SCAN_COLUMNS
 
 
-def test_camera_counts_an_unreadable_video_as_frozen():
+def test_camera_does_not_flag_a_video_it_cannot_read():
     r = camera_result(cameras=("observation.images.wrist",))  # the episode asks for 'front'
-    assert r.score == 1.0 and r.flagged and r.t_sec == 0.0
-    assert "error" in r.details["cameras"]["front"]
+    assert math.isnan(r.score) and math.isnan(r.details["camera_dark"]) and math.isnan(r.t_sec)
+    assert not r.flagged  # a read error (often the network) is not a camera fault
+    assert "error" in r.details["cameras"]["front"] and r.details["unreadable"] == 1
+
+
+def test_camera_scores_the_cameras_it_can_read():
+    video = FakeVideo({0: 10.0}, fps=FPS, pixel=lambda ep, i: frame(100) if i >= 150 else frame(40 + i % 50))
+    ep = make_episode(0, state=motion(seed=4), video=video)
+    ep.camera_keys = ["observation.images.front", "observation.images.wrist"]  # the video has no wrist
+    ctx, cfg = setup([ep])
+    r = CHECKS["camera"](ep, ctx, cfg)
+    assert r.flagged and r.score > 0.3  # the front camera still freezes at 5 s
+    assert r.details["unreadable"] == 1 and "error" in r.details["cameras"]["wrist"]
 
 
 def test_camera_without_video_is_nan():

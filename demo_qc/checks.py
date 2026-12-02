@@ -335,8 +335,11 @@ def check_camera(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult
 
     Score `camera_frozen`: share of sampled steps where the arm moved but the image did not.
     `details["camera_dark"]` fills the second column: share of samples darker than
-    `dark_brightness`. An unreadable video counts as fully frozen. Worst moment: the first frozen
-    sample (else the first dark one) of the worst camera. NaN everywhere when there is no video.
+    `dark_brightness`. Worst moment: the first frozen sample (else the first dark one) of the worst
+    camera. NaN everywhere when there is no video. A camera whose frames can't be read (often a
+    network error while streaming) is left out and its error goes in `details["cameras"]`; when no
+    camera can be read the scores are NaN and nothing is flagged, so a lost connection never opens
+    a camera issue. `details["unreadable"]` counts the cameras that failed.
     """
     if ep.video is None or not ep.camera_keys:
         return CheckResult("camera", "camera_frozen", NAN, False, NAN, {"camera_dark": NAN, "severity": NAN})
@@ -354,9 +357,8 @@ def check_camera(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult
         short = cam.split(".")[-1]
         try:
             frames = ep.frames(times, camera=cam, max_side=cfg.camera_max_side)
-        except Exception as exc:  # an unreadable video is itself a camera problem
+        except Exception as exc:  # unreadable: say so, but don't score it as a camera fault
             per_cam[short] = {"error": str(exc)[:200]}
-            worst.update(frozen=1.0, severity=math.inf, t=0.0)
             continue
         grey = np.stack([f.astype(np.float32).mean(axis=2) for f in frames])
         frozen = (np.abs(np.diff(grey, axis=0)).mean(axis=(1, 2)) < cfg.frozen_pixel_diff) & moved
@@ -370,13 +372,17 @@ def check_camera(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult
         worst.update(
             severity=max(worst["severity"], sev), frozen=max(worst["frozen"], f_share), dark=max(worst["dark"], d_share)
         )
+    unreadable = sum("error" in v for v in per_cam.values())
+    if unreadable == len(cams):
+        details = {"camera_dark": NAN, "severity": NAN, "cameras": per_cam, "unreadable": unreadable}
+        return CheckResult("camera", "camera_frozen", NAN, False, NAN, details)
     return CheckResult(
         "camera",
         "camera_frozen",
         worst["frozen"],
         worst["frozen"] > th_f or worst["dark"] > th_d,
         worst["t"],
-        {"camera_dark": worst["dark"], "severity": worst["severity"], "cameras": per_cam},
+        {"camera_dark": worst["dark"], "severity": worst["severity"], "cameras": per_cam, "unreadable": unreadable},
     )
 
 
