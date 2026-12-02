@@ -51,4 +51,98 @@ signal:
     - 0.0
     - 100.0
 default_profile: svla_so101
-profiles: {}
+profiles:
+  svla_so101:
+    reference:
+      repo_id: lerobot/svla_so101_pickplace
+      revision: f641879e22172be7e8161d5e6c1503c2d2feb657
+      episodes: null
+      excluded: null
+      n_episodes: 50
+      skipped_checks: []
+    percentile: 95.0
+    calibrated_at: '2026-12-02T03:43:34Z'
+    tool_commit: 27e8057292
+    thresholds:
+      idle_share: 0.3493
+      idle_max_pause_s: 1.0
+      jerk: 4.0706
+      regrasps: 0.0
+      length_z: 2.0
+      camera_frozen: 0.1
+      camera_dark: 0.1
+      tracking_err: 3.744
+      joint_limit_share: 0.2053
+    distribution:
+      idle_share:
+        p50: 0.2352
+        p90: 0.3138
+        p95: 0.3493
+        p99: 0.3677
+        max: 0.3722
+        n: 50
+        floor_applied: false
+      idle_max_pause_s:
+        p50: 0.0
+        p90: 0.0
+        p95: 0.0
+        p99: 1.377
+        max: 2.7
+        n: 50
+        floor_applied: true
+      jerk:
+        p50: 3.9206
+        p90: 4.0342
+        p95: 4.0706
+        p99: 4.1401
+        max: 4.1681
+        n: 50
+        floor_applied: false
+      regrasps:
+        p50: 0.0
+        p90: 0.0
+        p95: 0.0
+        p99: 0.0
+        max: 0.0
+        n: 50
+        floor_applied: false
+      length_z:
+        p50: 0.7709
+        p90: 1.6309
+        p95: 1.982
+        p99: 2.1568
+        max: 2.205
+        n: 50
+        floor_applied: true
+      camera_frozen:
+        p50: 0.0
+        p90: 0.0
+        p95: 0.0
+        p99: 0.0
+        max: 0.0
+        n: 50
+        floor_applied: true
+      camera_dark:
+        p50: 0.0
+        p90: 0.0
+        p95: 0.0
+        p99: 0.0
+        max: 0.0
+        n: 50
+        floor_applied: true
+      tracking_err:
+        p50: 3.1705
+        p90: 3.6447
+        p95: 3.744
+        p99: 3.8594
+        max: 3.9299
+        n: 50
+        floor_applied: false
+      joint_limit_share:
+        p50: 0.0
+        p90: 0.1738
+        p95: 0.2053
+        p99: 0.2421
+        max: 0.2484
+        n: 50
+        floor_applied: false
