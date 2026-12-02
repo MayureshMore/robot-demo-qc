@@ -180,7 +180,9 @@ def main(argv: list[str] | None = None) -> int:
         tool_commit=tool_commit(), config_sha=config_hash(config)
     )
     _atomic_write(out.with_suffix(".csv"), lambda tmp: csv.to_csv(tmp, index=False))
-    _atomic_write(out.with_suffix(".md"), lambda tmp: tmp.write_text(markdown(summary, scores, header, note)))
+    _atomic_write(
+        out.with_suffix(".md"), lambda tmp: tmp.write_text(markdown(summary, scores, header, note), encoding="utf-8")
+    )
     kept = ", ".join(f"{v.model} `{v.prompts_sha}`" for v in summary[summary["kept"]].itertuples())
     print(f"{out.with_suffix('.md')}, {out.with_suffix('.csv')}: {len(summary)} versions; kept {kept or 'none'}")
     return 0

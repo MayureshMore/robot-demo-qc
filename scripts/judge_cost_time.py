@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
         tool_commit=tool_commit(), config_sha=config_hash(config), prompts_sha=prompts_sha, split=args.split
     )
     _atomic_write(out.with_suffix(".csv"), lambda tmp: csv.to_csv(tmp, index=False))
-    _atomic_write(out.with_suffix(".md"), lambda tmp: tmp.write_text(markdown(table, header, note)))
+    _atomic_write(out.with_suffix(".md"), lambda tmp: tmp.write_text(markdown(table, header, note), encoding="utf-8"))
     print(f"{out.with_suffix('.md')}, {out.with_suffix('.csv')}: {len(table)} rows")
     return 0
 

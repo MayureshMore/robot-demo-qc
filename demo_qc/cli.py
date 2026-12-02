@@ -48,7 +48,7 @@ def load_env_file(path: str | Path = ".env") -> list[str]:
     if not path.is_file():
         return []
     names = []
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line.startswith("export "):
             line = line[len("export ") :].lstrip()
