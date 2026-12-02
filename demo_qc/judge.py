@@ -52,7 +52,7 @@ PROMPT_KEYS = ("system", "frame_label", "judge", "advocate", "critic", "panel_ju
 
 
 def load_prompts(path: str | Path = DEFAULT_PROMPTS) -> dict:
-    doc = yaml.safe_load(Path(path).read_text())
+    doc = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     missing = [k for k in PROMPT_KEYS if k not in doc]
     if missing:
         raise ValueError(f"{path} is missing prompts {missing}")
@@ -164,7 +164,7 @@ def _records(path: Path) -> list[dict]:
     if not path.exists():
         return []
     out = []
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         try:
             out.append(json.loads(line))
         except json.JSONDecodeError:  # a line cut short by a crash: its episode is simply redone
@@ -269,7 +269,7 @@ def run_judge(
             answers = {s: failed(f"frames: {type(e).__name__}: {e}") for s in setups_left}
         records = [record(ep, s, a) for s, a in answers.items()]
         with lock:
-            with out_path.open("a") as f:
+            with out_path.open("a", encoding="utf-8") as f:
                 f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
             state["reserved"] = max(0.0, state["reserved"] - est)
             state["n"] += 1
