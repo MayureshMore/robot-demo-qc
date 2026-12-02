@@ -8,8 +8,9 @@ Done
 - T16 clips and screenshots (#17) on `sp/feat/clips`, branched from `mm/feat/loader`:
   `clip_window`, `write_clip`, `write_screenshot` in `demo_qc/clips.py`; 16 tests in
   `tests/test_clips.py`; full suite 60 passed, 1 skipped (network); pre-commit clean.
-- H.264 on macOS: `libx264` present. On CI (Linux PyAV wheel): TODO(measure) on the first CI run.
-  If CI has no H.264 encoder, the H.264 test skips and the other clip tests use `mpeg4`.
+- H.264 on macOS: `libx264` present. On CI (Linux PyAV 15.1.0 wheel): present too. The Tests job
+  on #34 had only the network test module skipped, so `test_default_clip_is_browser_playable_h264_mp4`
+  ran and passed. ZP also ran the clip tests on Windows with PyAV's bundled encoders.
 
 Next
 - SP: push `sp/feat/clips`, open the PR from SP's account (base `mm/feat/loader`), read the CI
