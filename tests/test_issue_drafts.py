@@ -187,3 +187,60 @@ def test_cli_draft_needs_model_when_runs_hold_several(scan, two_models, video, t
     assert "model" in capsys.readouterr().err
     assert main([*args, "--model", "mock"]) == 0
     assert "6 new issues" in capsys.readouterr().out
+
+
+@pytest.fixture
+def two_prompts(runs):
+    """The fixture runs plus a newer even8 run of episode 1 under another prompt version, saying success."""
+    other = runs[(runs.episode_index == 1) & (runs.setup == "even8")].assign(
+        prompts_sha="rejected", verdict="success", created_at="2026-12-01T00:00:00Z"
+    )
+    return __import__("pandas").concat([runs, other], ignore_index=True)
+
+
+def test_runs_with_several_prompt_versions_need_one(scan, two_prompts):
+    with pytest.raises(ValueError, match="prompts_sha"):
+        drafts_from_scan(scan, two_prompts, setup="even8")
+
+
+def test_judge_failures_use_the_chosen_prompt_version_not_the_newest(scan, two_prompts):
+    judge = [
+        d for d in drafts_from_scan(scan, two_prompts, setup="even8", prompts_sha="fixture") if d.source == "judge"
+    ]
+    assert [d.episode_index for d in judge] == [1]  # the newer "rejected" run says success
+
+
+def test_records_with_the_same_time_keep_file_order(scan, runs):
+    retry = runs[(runs.episode_index == 1) & (runs.setup == "even8")].assign(verdict="success")
+    both = __import__("pandas").concat([runs, retry], ignore_index=True)  # same created_at, later in the file
+    assert [d for d in drafts_from_scan(scan, both, setup="even8") if d.source == "judge"] == []
+
+
+def test_a_check_with_its_own_time_uses_it(scan):
+    scan["t_idle"] = float("nan")
+    scan["t_jerk"] = float("nan")
+    scan.loc[scan["episode_index"] == 1, "t_jerk"] = 4.0  # per-check times after column 22 (#45)
+    rule = keyed(drafts_from_scan(scan))
+    assert rule[1, "jerk", "rule"].t_sec == 4.0
+    assert rule[1, "idle", "rule"].t_sec == 12.3  # NaN: falls back to worst_t_sec
+
+
+def test_cli_draft_exits_2_when_a_clip_comes_out_empty(scan, video, tmp_path, monkeypatch, capsys):
+    from demo_qc import issues
+    from demo_qc.cli import main
+
+    monkeypatch.setattr(issues, "_open_video", lambda repo_id, revision, root: (video, [FRONT]))
+    monkeypatch.setattr(
+        issues, "write_clip", lambda *a, **k: (tmp_path / "empty.mp4").touch() or tmp_path / "empty.mp4"
+    )
+    args = [
+        "issues",
+        "draft",
+        str(FIXTURES / "scan.csv"),
+        "--db",
+        str(tmp_path / "x.db"),
+        "--media",
+        str(tmp_path / "m"),
+    ]
+    assert main(args) == 2
+    assert "missing or empty" in capsys.readouterr().err
