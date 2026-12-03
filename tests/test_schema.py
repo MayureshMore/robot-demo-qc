@@ -8,6 +8,7 @@ import pytest
 from demo_qc.schema import (
     CHECK_COLUMNS,
     CHECK_NAMES,
+    CHECK_SEVERITY_COLUMNS,
     CHECK_TIME_COLUMNS,
     JUDGE_RUN_FIELDS,
     SCAN_COLUMNS,
@@ -126,7 +127,8 @@ def test_check_columns_cover_the_scan_contract():
     assert len(filled) == len(set(filled)) and set(filled) <= set(SCAN_NUMBER_COLUMNS)
     assert CHECK_TIME_COLUMNS == tuple(f"t_{n}" for n in CHECK_NAMES)
     fixture = pd.read_csv(FIXTURES / "scan.csv")
-    assert list(fixture.columns[len(SCAN_COLUMNS) :]) == ["n_flags", *CHECK_TIME_COLUMNS]
+    assert CHECK_SEVERITY_COLUMNS == tuple(f"sev_{n}" for n in CHECK_NAMES)
+    assert list(fixture.columns[len(SCAN_COLUMNS) :]) == ["n_flags", *CHECK_TIME_COLUMNS, *CHECK_SEVERITY_COLUMNS]
 
 
 def test_shared_types_reject_bad_values():

@@ -30,6 +30,9 @@ CHECK_COLUMNS = {
 # Each check's worst moment (episode-relative seconds, NaN if none), appended by the scan after
 # the contract columns; the issue drafts cut one clip per flagged check from these.
 CHECK_TIME_COLUMNS = tuple(f"t_{name}" for name in CHECK_NAMES)
+# Each check's severity, score / threshold (1 = at the threshold, NaN if the check didn't run),
+# appended after the time columns, so issues from different checks rank on one scale (#42).
+CHECK_SEVERITY_COLUMNS = tuple(f"sev_{name}" for name in CHECK_NAMES)
 OPERATOR_LABELS = ("successful", "failure", "suboptimal")
 JUDGE_SETUPS = ("last", "key3", "even8", "skeptic")
 JUDGE_VERDICTS = ("success", "failure")
