@@ -93,6 +93,24 @@ def test_jerk_is_higher_for_shaky_motion_and_points_at_the_shake():
     assert r.details["severity"] > 1.0
 
 
+def test_jerk_smoothing_damps_quantization_but_keeps_tremor():
+    """Rounding to an encoder step (~0.08 units on SO-101) scores lower with smoothing than without,
+    while a real 4 Hz or 8 Hz tremor of 0.5 units stays far above it (Shradha's table on #42)."""
+    smooth = motion(seed=11)
+    quantized = np.round(smooth / 0.08) * 0.08
+    t = np.arange(len(smooth))[:, None] / FPS
+    tremors = [smooth.copy(), smooth.copy()]
+    for tr, hz in zip(tremors, (4.0, 8.0), strict=True):
+        tr[:, :5] += 0.5 * np.sin(2 * np.pi * hz * t)
+    eps = [make_episode(i, state=st) for i, st in enumerate((smooth, quantized, *tremors))]
+    ctx, cfg = setup(eps, jerk=100.0)
+    s, q, t4, t8 = (CHECKS["jerk"](e, ctx, cfg).score for e in eps)
+    raw = QCConfig(thresholds=cfg.thresholds, jerk_smooth_s=0.0)
+    assert q < CHECKS["jerk"](eps[1], ctx, raw).score - 0.5  # smoothing damps the quantization
+    assert s < q < min(t4, t8) - 2.0  # log10 units: tremor is far above the encoder floor
+    assert CHECKS["jerk"](eps[0], ctx, cfg).t_sec >= 0  # the trimmed window still has a worst moment
+
+
 def test_jerk_on_a_still_episode_is_nan_and_not_flagged():
     ep = make_episode(state=np.zeros((300, 6)))
     ctx, cfg = setup([ep])

@@ -45,6 +45,8 @@ class QCConfig:
     # (positions smoothed over `smooth_s`). A pause is an idle run of at least `pause_min_s`.
     idle_speed: float = 0.03
     smooth_s: float = 0.25
+    # Jerk: positions are smoothed over this window before the three derivatives (noise floor).
+    jerk_smooth_s: float = 0.1
     pause_min_s: float = 1.0
     # Gripper hysteresis, as a share of the commanded gripper's p5..p95 span over the dataset.
     # "Open" is low on purpose: releasing an object is a small, brief opening.
@@ -236,15 +238,21 @@ def check_jerk(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult:
     """log10 of the mean squared jerk (third derivative) of range-normalized arm joints.
 
     Measured over the active window only, so resting at the start or end does not dilute it.
-    The score is a log, so severity is 10 ** (score - threshold). Worst moment: peak smoothed jerk.
+    Positions are smoothed over `jerk_smooth_s` (0.1 s) first, since three derivatives amplify
+    encoder quantization (about 0.08 units per step on SO-101). 0.1 s keeps a 4-8 Hz tremor; 0.25 s
+    averaged a 4 Hz tremor away. The frames the smoothing's edge padding touches are left out, so
+    the episode's own ends add no artificial kink. The score is a log, so severity is
+    10 ** (score - threshold). Worst moment: peak smoothed jerk.
     """
     a, b = active_window(ep, ctx, cfg)
     joints = body_joints(ep)
+    k = max(1, round(cfg.jerk_smooth_s * ep.fps))
+    a, b = max(a, k + 2), min(b, ep.length - k - 2)  # past the padded ends, and the 3 derivatives' reach
     if b - a < 8 or not joints:
         return CheckResult("jerk", "jerk", NAN, False, NAN, {"severity": NAN, "note": "too short to measure"})
     dt = 1.0 / ep.fps
-    pos = ep.state[a:b, joints] / ctx.joint_scale[joints]
-    jerk = np.gradient(np.gradient(np.gradient(pos, dt, axis=0), dt, axis=0), dt, axis=0)
+    pos = moving_average(ep.state[:, joints] / ctx.joint_scale[joints], k)
+    jerk = np.gradient(np.gradient(np.gradient(pos, dt, axis=0), dt, axis=0), dt, axis=0)[a:b]
     sq = np.sum(jerk**2, axis=1)
     score = float(np.log10(np.mean(sq) + 1e-12))
     peak = int(np.argmax(moving_average(sq, max(1, round(0.2 * ep.fps)))))
