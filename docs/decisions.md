@@ -155,3 +155,41 @@ to the loader, at pinned commits: `lerobot/svla_so101_pickplace@f641879e`,
 
 What this rules out: a CI failure when LeRobot's API changes. The pin on 0.7.0 and the network
 test cover that.
+
+## 2026-11-30 · D16 · Thresholds: D5 confirmed, with the reference rules made explicit (ZP)
+
+_Numbered D16: D12 and D13 are on the judge branches, D14 is the judge-prompt freeze (#32) and D15 the restructure (#41)._
+
+Confirms D5: each threshold is the 95th percentile of its score over a profile's human
+reference demos, raised to a floor, and lives only in `configs/thresholds.yaml`. Code has no
+default thresholds: a check without its threshold raises instead of guessing.
+
+Reference rules, applied by `demo-qc calibrate`:
+- The reference is the human demos (`source == human`) of the dataset being scanned, so the
+  same command recalibrates for a new robot or fps (jerk changes with fps, D5).
+- Episodes that are evaluated must not set their own thresholds. `--exclude` keeps them out of
+  the reference; the ArmnetBench profile excludes the test split of `configs/sample.yaml` (D7).
+- `length_z` is calibrated on |z|, since it flags episodes that are too short and too long.
+- A check skipped during calibration (`--no-video` skips camera) gets its floor, and the profile
+  records which checks were skipped.
+
+Floors (in the YAML) exist because clean demos make some percentiles degenerate: 0 frozen
+frames gives p95 = 0, which would flag one frozen sample. Each profile stores its score
+distribution (p50/p90/p95/p99/max, n, whether the floor applied), and the per-episode scores go
+to `results/calibration/<profile>_scores.csv` with a stamped summary next to it.
+
+Joint limits (#12, #13): from `signal.joint_limits` per joint, never narrower than the data;
+joints not listed fall back to the dataset's observed min and max. The YAML lists the SO-100/
+SO-101 calibrated range (arm joints -100..100, gripper 0..100), which is what LeRobot writes
+for these arms. Without it, each joint's own extremes in the data count as its limits, so a
+joint that never comes near its real stop still reads as near-limit at the end of its
+travel. The side of a joint the arm rests against is not counted.
+
+Jerk smoothing (#11, raised by SP on #42): positions are smoothed over `signal.jerk_smooth_s`
+= 0.1 s before the three derivatives, and the frames the smoothing's edge padding touches are
+left out. Three derivatives amplify encoder quantization (about 0.08 units per step in
+`lerobot/svla_so101_pickplace`). On synthetic episodes, 0.1 s damps the score of a one-step
+rounding but keeps a 4-8 Hz tremor far above it; 0.25 s averaged a 4 Hz tremor away, so it is
+too long. On the 50 svla_so101 demos the raw scores sit well above the synthetic quantization
+floor and the ranking barely changes with smoothing, so the change is for robustness on noisier
+recordings; the thresholds were recalibrated with it.
