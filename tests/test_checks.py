@@ -1,0 +1,185 @@
+"""Rule checks on synthetic episodes (no dataset download)."""
+
+import math
+
+import numpy as np
+import pytest
+
+from demo_qc.checks import CHECKS, DatasetContext, QCConfig, body_joints, gripper_index, run_checks, runs
+from demo_qc.schema import CHECK_NAMES, SCAN_COLUMNS, CheckResult
+from demo_qc.testing import make_episode
+
+FPS = 30.0
+OPEN, CLOSED = 100.0, 0.0
+# Test thresholds only; real ones come from configs/thresholds.yaml (demo-qc calibrate).
+THRESHOLDS = {"idle_share": 0.5, "idle_max_pause_s": 1.0, "jerk": 0.0, "regrasps": 0.0, "length_z": 2.0}
+
+
+def motion(duration_s=10.0, hold=None, closes=(), seed=0):
+    """(T, 6) SO-101 state: five arm joints on smooth sines, gripper open except during `closes`.
+
+    `hold=(a, b)` freezes the arm from a to b seconds and resumes where it stopped (no jump).
+    """
+    t = np.arange(int(round(duration_s * FPS)) + 1) / FPS
+    t_eff = t.copy()
+    if hold:
+        a, b = hold
+        t_eff = np.where(t < a, t, np.where(t < b, a, t - (b - a)))
+    phase = np.random.default_rng(seed).uniform(0, 2 * np.pi, 5)
+    arm = 20 * np.sin(2 * np.pi * 0.2 * t_eff[:, None] + phase)
+    grip = np.full(len(t), OPEN)
+    for a, b in closes:
+        grip[(t >= a) & (t < b)] = CLOSED
+    return np.column_stack([arm, grip])
+
+
+def setup(episodes, reference=None, **thresholds):
+    cfg = QCConfig(thresholds={**THRESHOLDS, **thresholds})
+    return DatasetContext.from_episodes(episodes, cfg, reference=reference), cfg
+
+
+def test_joint_helpers_find_the_gripper():
+    ep = make_episode(state=motion())
+    assert gripper_index(ep) == 5
+    assert body_joints(ep) == [0, 1, 2, 3, 4]
+
+
+def test_runs():
+    assert runs(np.array([0, 1, 1, 0, 1], dtype=bool)) == [(1, 3), (4, 5)]
+    assert runs(np.array([], dtype=bool)) == []
+
+
+def test_idle_flags_an_interior_pause_and_points_at_it():
+    clean = make_episode(0, state=motion(seed=1))
+    paused = make_episode(1, state=motion(hold=(4.0, 7.0), seed=1))
+    ctx, cfg = setup([clean, paused])
+
+    r = CHECKS["idle"](paused, ctx, cfg)
+    assert isinstance(r, CheckResult) and r.column == "idle_share"
+    assert r.flagged
+    assert r.details["idle_max_pause_s"] == pytest.approx(3.0, abs=0.3)
+    assert 5.0 < r.t_sec < 6.0  # middle of the 4-7 s pause
+    assert "idle_max_pause_s" in SCAN_COLUMNS  # the second column it fills
+
+    c = CHECKS["idle"](clean, ctx, cfg)
+    assert not c.flagged
+    assert c.details["idle_max_pause_s"] == 0.0
+
+
+def test_idle_ignores_rest_at_the_start_and_end():
+    state = motion(hold=(0.0, 2.0), seed=2)
+    state[-60:] = state[-60]  # last 2 s still
+    ep = make_episode(state=state)
+    ctx, cfg = setup([ep], idle_share=1.0)
+    r = CHECKS["idle"](ep, ctx, cfg)
+    assert r.details["idle_max_pause_s"] == 0.0
+    assert not r.flagged
+
+
+def test_jerk_is_higher_for_shaky_motion_and_points_at_the_shake():
+    clean = make_episode(0, state=motion(seed=3))
+    shaky_state = motion(seed=3)
+    window = slice(int(6 * FPS), int(7 * FPS))
+    shaky_state[window, :5] += np.random.default_rng(0).normal(0, 2.0, (window.stop - window.start, 5))
+    shaky = make_episode(1, state=shaky_state)
+    ctx, cfg = setup([clean, shaky])
+
+    smooth_score = CHECKS["jerk"](clean, ctx, cfg).score
+    cfg.thresholds["jerk"] = smooth_score + 1.0  # one order of magnitude above the clean demo
+    r, c = CHECKS["jerk"](shaky, ctx, cfg), CHECKS["jerk"](clean, ctx, cfg)
+    assert r.score > smooth_score + 1.0 and r.flagged
+    assert not c.flagged
+    assert 5.8 <= r.t_sec <= 7.2
+    assert r.details["severity"] > 1.0
+
+
+def test_jerk_smoothing_damps_quantization_but_keeps_tremor():
+    """Rounding to an encoder step (~0.08 units on SO-101) scores lower with smoothing than without,
+    while a real 4 Hz or 8 Hz tremor of 0.5 units stays far above it (Shradha's table on #42)."""
+    smooth = motion(seed=11)
+    quantized = np.round(smooth / 0.08) * 0.08
+    t = np.arange(len(smooth))[:, None] / FPS
+    tremors = [smooth.copy(), smooth.copy()]
+    for tr, hz in zip(tremors, (4.0, 8.0), strict=True):
+        tr[:, :5] += 0.5 * np.sin(2 * np.pi * hz * t)
+    eps = [make_episode(i, state=st) for i, st in enumerate((smooth, quantized, *tremors))]
+    ctx, cfg = setup(eps, jerk=100.0)
+    s, q, t4, t8 = (CHECKS["jerk"](e, ctx, cfg).score for e in eps)
+    raw = QCConfig(thresholds=cfg.thresholds, jerk_smooth_s=0.0)
+    assert q < CHECKS["jerk"](eps[1], ctx, raw).score - 0.5  # smoothing damps the quantization
+    assert s < q < min(t4, t8) - 2.0  # log10 units: tremor is far above the encoder floor
+    assert CHECKS["jerk"](eps[0], ctx, cfg).t_sec >= 0  # the trimmed window still has a worst moment
+
+
+def test_jerk_on_a_still_episode_is_nan_and_not_flagged():
+    ep = make_episode(state=np.zeros((300, 6)))
+    ctx, cfg = setup([ep])
+    r = CHECKS["jerk"](ep, ctx, cfg)
+    assert math.isnan(r.score) and not r.flagged and math.isnan(r.t_sec)
+
+
+def test_regrasp_counts_closes_beyond_the_task_typical():
+    once = [make_episode(i, state=motion(closes=[(3.0, 5.0)], seed=i)) for i in range(4)]
+    twice = make_episode(9, state=motion(closes=[(3.0, 4.0), (6.0, 8.0)], seed=9))
+    ctx, cfg = setup([*once, twice])
+    assert ctx.typical_closes_by_task["Pick up the cube"] == 1
+
+    r = CHECKS["regrasp"](twice, ctx, cfg)
+    assert r.column == "regrasps"
+    assert r.score == 1.0 and r.flagged
+    assert r.details["closes"] == 2
+    assert r.t_sec == pytest.approx(6.0, abs=0.3)  # the second close is the re-grasp
+
+    ok = CHECKS["regrasp"](once[0], ctx, cfg)
+    assert ok.score == 0.0 and not ok.flagged and math.isnan(ok.t_sec)
+
+
+def test_regrasp_without_a_gripper_is_nan():
+    ep = make_episode(state=np.random.default_rng(0).normal(size=(100, 3)))
+    ctx, cfg = setup([ep])
+    r = CHECKS["regrasp"](ep, ctx, cfg)
+    assert math.isnan(r.score) and not r.flagged
+
+
+def test_length_flags_an_episode_far_longer_than_its_task():
+    normal = [make_episode(i, duration_s=10.0, state=motion(10.0, seed=i)) for i in range(5)]
+    long = make_episode(5, duration_s=30.0, state=motion(30.0, seed=5))
+    ctx, cfg = setup([*normal, long])
+
+    r = CHECKS["length"](long, ctx, cfg)
+    assert r.column == "length_z"
+    assert r.score > 2.0 and r.flagged
+    assert math.isnan(r.t_sec)  # no single worst moment
+    assert not CHECKS["length"](normal[0], ctx, cfg).flagged
+
+
+def test_length_needs_three_episodes_of_the_task():
+    eps = [make_episode(0, duration_s=5.0), make_episode(1, duration_s=50.0)]
+    ctx, cfg = setup(eps)
+    assert CHECKS["length"](eps[1], ctx, cfg).score == 0.0
+
+
+def test_length_statistics_come_from_the_reference_set():
+    human = [make_episode(i, duration_s=10.0 + i * 0.1) for i in range(5)]
+    long = make_episode(9, duration_s=20.0)
+    ctx, cfg = setup([*human, long], reference=human)
+    assert ctx.length_by_task["Pick up the cube"][2] == 5
+    assert CHECKS["length"](long, ctx, cfg).flagged
+
+
+def test_run_checks_returns_every_check_in_contract_order():
+    eps = [make_episode(i, state=motion(seed=i)) for i in range(3)]
+    ctx, cfg = setup(eps, jerk=10.0)
+    results = run_checks(eps[0], ctx, cfg)
+    assert list(results) == [n for n in CHECK_NAMES if n in CHECKS]
+    for name, r in results.items():
+        assert r.name == name
+        assert "severity" in r.details
+    assert "jerk" not in run_checks(eps[0], ctx, cfg, skip=["jerk"])
+
+
+def test_a_missing_threshold_is_an_error_not_a_default():
+    ep = make_episode(state=motion())
+    ctx = DatasetContext.from_episodes([ep])
+    with pytest.raises(KeyError, match="calibrate"):
+        CHECKS["idle"](ep, ctx, QCConfig())

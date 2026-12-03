@@ -6,8 +6,13 @@ import pandas as pd
 import pytest
 
 from demo_qc.schema import (
+    CHECK_COLUMNS,
+    CHECK_NAMES,
+    CHECK_SEVERITY_COLUMNS,
+    CHECK_TIME_COLUMNS,
     JUDGE_RUN_FIELDS,
     SCAN_COLUMNS,
+    SCAN_NUMBER_COLUMNS,
     CheckResult,
     Draft,
     SchemaError,
@@ -116,12 +121,24 @@ def test_own_labels(tmp_path):
         read_own_labels(path)
 
 
+def test_check_columns_cover_the_scan_contract():
+    assert list(CHECK_COLUMNS) == list(CHECK_NAMES)
+    filled = [c for cols in CHECK_COLUMNS.values() for c in cols]
+    assert len(filled) == len(set(filled)) and set(filled) <= set(SCAN_NUMBER_COLUMNS)
+    assert CHECK_TIME_COLUMNS == tuple(f"t_{n}" for n in CHECK_NAMES)
+    fixture = pd.read_csv(FIXTURES / "scan.csv")
+    assert CHECK_SEVERITY_COLUMNS == tuple(f"sev_{n}" for n in CHECK_NAMES)
+    assert list(fixture.columns[len(SCAN_COLUMNS) :]) == ["n_flags", *CHECK_TIME_COLUMNS, *CHECK_SEVERITY_COLUMNS]
+
+
 def test_shared_types_reject_bad_values():
     CheckResult("idle", "idle_share", 0.4, True, t_sec=2.0)
     with pytest.raises(SchemaError):
         CheckResult("wobble", "idle_share", 0.4, True)
     with pytest.raises(SchemaError):
         CheckResult("idle", "flags", 0.4, True)
+    with pytest.raises(SchemaError, match="writes 'idle_share'"):
+        CheckResult("idle", "jerk", 0.4, True)  # a real column, but another check's
     Draft("fixture/demo", 1, 12.3, "idle", 0.4, "rule", "Idle for 3.2 s")
     with pytest.raises(SchemaError):
         Draft("fixture/demo", 1, 12.3, "idle", 0.4, "robot", "")

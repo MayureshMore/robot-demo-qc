@@ -16,6 +16,23 @@ from pathlib import Path
 import pandas as pd
 
 CHECK_NAMES = ("idle", "jerk", "regrasp", "length", "camera", "tracking", "limits")
+# Scan CSV columns each check fills. The first is `CheckResult.column` (its score); a second one
+# comes from `CheckResult.details` under the same name (agreed on #26).
+CHECK_COLUMNS = {
+    "idle": ("idle_share", "idle_max_pause_s"),
+    "jerk": ("jerk",),
+    "regrasp": ("regrasps",),
+    "length": ("length_z",),
+    "camera": ("camera_frozen", "camera_dark"),
+    "tracking": ("tracking_err",),
+    "limits": ("joint_limit_share",),
+}
+# Each check's worst moment (episode-relative seconds, NaN if none), appended by the scan after
+# the contract columns; the issue drafts cut one clip per flagged check from these.
+CHECK_TIME_COLUMNS = tuple(f"t_{name}" for name in CHECK_NAMES)
+# Each check's severity, score / threshold (1 = at the threshold, NaN if the check didn't run),
+# appended after the time columns, so issues from different checks rank on one scale (#42).
+CHECK_SEVERITY_COLUMNS = tuple(f"sev_{name}" for name in CHECK_NAMES)
 OPERATOR_LABELS = ("successful", "failure", "suboptimal")
 JUDGE_SETUPS = ("last", "key3", "even8", "skeptic")
 JUDGE_VERDICTS = ("success", "failure")
@@ -186,6 +203,8 @@ class CheckResult:
     def __post_init__(self) -> None:
         _allowed([self.name], CHECK_NAMES, "CheckResult.name")
         _allowed([self.column], SCAN_NUMBER_COLUMNS, "CheckResult.column")
+        if self.column != CHECK_COLUMNS[self.name][0]:
+            raise SchemaError(f"CheckResult {self.name!r} writes {CHECK_COLUMNS[self.name][0]!r}, not {self.column!r}")
 
 
 # I5 · an issue before its clip and screenshot exist (used in issues.py, owner SP).
