@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 
 import numpy as np
+import pytest
 import yaml
 
 from demo_qc import cli
@@ -32,7 +33,16 @@ def test_worst_episodes_rank_by_flags_then_severity():
     df = scan()
     worst = worst_episodes(df, THRESHOLDS)
     assert list(worst["episode_index"]) == [1, 2]  # 4 flags, then 1; unflagged episodes left out
-    assert worst_severity(df.set_index("episode_index").loc[2], THRESHOLDS) == 0.35 / 0.1
+    assert worst_severity(df.set_index("episode_index").loc[2], THRESHOLDS) == pytest.approx(0.35 / 0.1)
+
+
+def test_severity_comes_from_the_scan_and_falls_back_without_it():
+    row = scan().set_index("episode_index").loc[1].copy()  # idle;jerk;regrasp;length
+    row["sev_regrasp"] = 9.0
+    assert worst_severity(row, THRESHOLDS) == 9.0  # the check's own value, not score / threshold
+    old = row.drop([c for c in row.index if c.startswith("sev_")])  # a scan from before sev_ columns
+    # without them, score / threshold makes any extra close infinitely severe when regrasps' threshold is 0
+    assert worst_severity(old, THRESHOLDS) == math.inf
 
 
 def test_strip_times_put_the_worst_moment_in_the_strip():

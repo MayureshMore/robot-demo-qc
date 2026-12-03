@@ -51,8 +51,16 @@ def flag_counts(scan: pd.DataFrame) -> dict[str, int]:
 
 
 def worst_severity(row: pd.Series, thresholds: dict[str, float]) -> float:
-    """Largest score / threshold over the row's flagged checks (|z| for length); 0 if none."""
+    """Largest severity over the row's flagged checks; 0 if none.
+
+    Read from the scan's `sev_<check>` columns, the checks' own severity (which handles jerk's
+    log scale and regrasp's extra closes). A scan without them falls back to score / threshold
+    (|z| for length).
+    """
     flagged = [f for f in str(row.get("flags") or "").split(";") if f]
+    if flagged and all(f"sev_{name}" in row.index for name in flagged):
+        sev = [float(row[f"sev_{name}"]) for name in flagged]
+        return max((s for s in sev if not math.isnan(s)), default=0.0)
     best = 0.0
     for name in flagged:
         for col in CHECK_SCORES[name]:
