@@ -11,12 +11,14 @@ Done
   `Episode` + `VideoSource` protocol, `testing.py` fakes, `provenance.py`, `demo-qc` CLI with
   per-module commands; fixtures; 35 tests pass. SP requested as reviewer.
 - Change from the plan: `CheckResult` and `Draft` live in `schema.py` (recorded in plan.md I3).
+- T2 loader (#3) on `mm/feat/loader`, stacked on #26: `PackedVideo` (PyAV, Hub range reads, episode
+  offsets) and `DemoDataset`; LeRobot is the optional `[lerobot]` extra and CI runs without PyTorch
+  (D11). 44 tests pass; the 2 network tests pass locally at the pinned commits.
 
 Next
-- MM: T2 loader (#3): real `VideoSource` (PyAV, local or Hub range reads), dataset loader,
-  pinned LeRobot; decide how CI installs PyTorch (plan section 5, item 4).
+- MM: next of MM's issues unblocked by T2: T3 evaluation sample (#4), T5 judge (#6), T7 metrics (#8).
 - SP: review #1, then #25 and #26. ZP: accept the invitation, then review #26 (I2, I3).
-- After #1 merges: rebase #25 and #26 onto `main` (force-push of MM's own branches; ask first).
+- After #1 merges: rebase #25, #26 and the T2 PR onto `main` (force-push of MM's own branches; ask first).
 
 Blockers
 - ZP's invitation is still pending.
