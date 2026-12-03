@@ -740,6 +740,19 @@ def _scan_command(args: argparse.Namespace) -> int:
         print(
             f"  {df.attrs['unreadable_video']} episodes had video that couldn't be read (not flagged)", file=sys.stderr
         )
+    if args.html:
+        from demo_qc.report import write_html
+
+        by_index = {e.index: e for e in scan}
+        page = write_html(
+            df,
+            args.html,
+            cfg.thresholds,
+            args.repo_id,
+            profile=cfg.profile,
+            episode=None if args.no_video else by_index.__getitem__,
+        )
+        print(f"wrote {page}", file=sys.stderr)
     return 0
 
 
@@ -768,4 +781,5 @@ def register(sub) -> None:
     s.add_argument("--no-video", action="store_true", help="skip the camera check (camera columns stay empty)")
     s.add_argument("--config", default=str(THRESHOLDS_PATH))
     s.add_argument("--out", help="scan CSV path (default: results/scan/<dataset name>.csv)")
+    s.add_argument("--html", help="also write the HTML report here (#15); thumbnails need video")
     s.set_defaults(func=_scan_command)
