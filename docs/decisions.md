@@ -184,3 +184,12 @@ SO-101 calibrated range (arm joints -100..100, gripper 0..100), which is what Le
 for these arms. Without it, each joint's own extremes in the data count as its limits, so a
 joint that never comes near its real stop still reads as near-limit at the end of its
 travel. The side of a joint the arm rests against is not counted.
+
+Jerk smoothing (#11, raised by SP on #42): positions are smoothed over `signal.jerk_smooth_s`
+= 0.1 s before the three derivatives, and the frames the smoothing's edge padding touches are
+left out. Three derivatives amplify encoder quantization (about 0.08 units per step in
+`lerobot/svla_so101_pickplace`). On synthetic episodes, 0.1 s damps the score of a one-step
+rounding but keeps a 4-8 Hz tremor far above it; 0.25 s averaged a 4 Hz tremor away, so it is
+too long. On the 50 svla_so101 demos the raw scores sit well above the synthetic quantization
+floor and the ranking barely changes with smoothing, so the change is for robustness on noisier
+recordings; the thresholds were recalibrated with it.

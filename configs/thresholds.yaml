@@ -19,6 +19,7 @@ floors:
 signal:
   idle_speed: 0.03
   smooth_s: 0.25
+  jerk_smooth_s: 0.1
   pause_min_s: 1.0
   gripper_open_frac: 0.35
   gripper_closed_frac: 0.2
