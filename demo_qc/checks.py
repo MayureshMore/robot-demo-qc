@@ -33,6 +33,7 @@ from demo_qc.load import Episode, parse_episode_spec, resolve_camera
 from demo_qc.provenance import REPO_ROOT, stamp, tool_commit
 from demo_qc.schema import (
     CHECK_NAMES,
+    CHECK_SEVERITY_COLUMNS,
     CHECK_TIME_COLUMNS,
     SCAN_COLUMNS,
     SCAN_NUMBER_COLUMNS,
@@ -622,12 +623,18 @@ def _calibrate_command(args: argparse.Namespace) -> int:
 
 # Appended after the 22 contract columns (I3): number of flags, then each check's worst moment,
 # which SP's issue drafts use to cut one clip per flagged check (#18).
-SCAN_EXTRA_COLUMNS = ("n_flags", *CHECK_TIME_COLUMNS, "profile")
+SCAN_EXTRA_COLUMNS = ("n_flags", *CHECK_TIME_COLUMNS, *CHECK_SEVERITY_COLUMNS, "profile")
 
 
 def _severity(r: CheckResult) -> float:
     s = r.details.get("severity", NAN)
     return -math.inf if s is None or (isinstance(s, float) and math.isnan(s)) else float(s)
+
+
+def _severity_value(r: CheckResult) -> float:
+    """`details["severity"]` as a float for the scan CSV; NaN when the check couldn't score."""
+    s = r.details.get("severity", NAN)
+    return NAN if s is None else float(s)
 
 
 def worst_moment(results: dict[str, CheckResult]) -> float:
@@ -661,6 +668,7 @@ def scan_row(ep: Episode, results: dict[str, CheckResult], dataset: str, scanned
         profile=profile,
     )
     row.update({f"t_{n}": results[n].t_sec if n in results else NAN for n in CHECK_NAMES})
+    row.update({f"sev_{n}": _severity_value(results[n]) if n in results else NAN for n in CHECK_NAMES})
     return row
 
 

@@ -81,8 +81,12 @@ def test_scan_row_holds_flags_worst_moment_and_per_check_times():
     assert bad["worst_t_sec"] == pytest.approx(bad["t_idle"])
     assert math.isnan(bad["t_length"]) and math.isnan(bad["camera_frozen"])  # no video
     assert bad["profile"] == "test"
+    assert bad["sev_idle"] > 1.0  # flagged: past its threshold
+    sev = [c for c in bad.index if c.startswith("sev_")]
+    assert sev == [f"sev_{n}" for n in CHECK_NAMES] and math.isnan(bad["sev_camera"])  # no video
     clean = df.loc[0]
     assert clean["flags"] == "" and clean["n_flags"] == 0 and math.isnan(clean["worst_t_sec"])
+    assert clean["sev_idle"] < 1.0  # not flagged: under its threshold
 
 
 class FakeDataset:
