@@ -62,8 +62,8 @@ profiles:
       n_episodes: 50
       skipped_checks: []
     percentile: 95.0
-    calibrated_at: '2026-12-03T07:54:37Z'
-    tool_commit: 743b2a5b2a
+    calibrated_at: '2026-12-03T08:23:55Z'
+    tool_commit: 5f3cf94232
     thresholds:
       idle_share: 0.3493
       idle_max_pause_s: 1.0
@@ -147,6 +147,23 @@ profiles:
         max: 0.2484
         n: 50
         floor_applied: false
+    normalization:
+      joint_names:
+      - shoulder_pan.pos
+      - shoulder_lift.pos
+      - elbow_flex.pos
+      - wrist_flex.pos
+      - wrist_roll.pos
+      - gripper.pos
+      joint_scale:
+      - 173.972054
+      - 103.685094
+      - 80.591667
+      - 60.110214
+      - 70.915751
+      - 30.268457
+      gripper_closed_level: 5.749614
+      gripper_open_level: 9.250387
   armnet_teleop:
     reference:
       repo_id: armnet/armnetbench_v01_lerobot_so101
