@@ -335,8 +335,8 @@ def check_camera(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult
 
     Score `camera_frozen`: share of sampled steps where the arm moved but the image did not.
     `details["camera_dark"]` fills the second column: share of samples darker than
-    `dark_brightness`. Worst moment: the first frozen sample (else the first dark one) of the worst
-    camera. NaN everywhere when there is no video. A camera whose frames can't be read (often a
+    `dark_brightness`. Worst moment: the earlier of the first frozen and the first dark sample of
+    the worst camera. NaN everywhere when there is no video. A camera whose frames can't be read (often a
     network error while streaming) is left out and its error goes in `details["cameras"]`; when no
     camera can be read the scores are NaN and nothing is flagged, so a lost connection never opens
     a camera issue. `details["unreadable"]` counts the cameras that failed.
@@ -358,7 +358,7 @@ def check_camera(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult
         try:
             frames = ep.frames(times, camera=cam, max_side=cfg.camera_max_side)
         except Exception as exc:  # unreadable: say so, but don't score it as a camera fault
-            per_cam[short] = {"error": str(exc)[:200]}
+            per_cam[short] = {"error": f"{type(exc).__name__}: {exc}"[:200]}  # the type tells a bug from the network
             continue
         grey = np.stack([f.astype(np.float32).mean(axis=2) for f in frames])
         frozen = (np.abs(np.diff(grey, axis=0)).mean(axis=(1, 2)) < cfg.frozen_pixel_diff) & moved
@@ -367,7 +367,9 @@ def check_camera(ep: Episode, ctx: DatasetContext, cfg: QCConfig) -> CheckResult
         per_cam[short] = {"frozen": round(f_share, 3), "dark": round(d_share, 3)}
         sev = max(_ratio(f_share, th_f), _ratio(d_share, th_d))
         if (frozen.any() or dark.any()) and sev >= worst["severity"]:
-            first = times[np.flatnonzero(frozen)[0] + 1] if frozen.any() else times[np.flatnonzero(dark)[0]]
+            onsets = [times[np.flatnonzero(frozen)[0] + 1]] if frozen.any() else []
+            onsets += [times[np.flatnonzero(dark)[0]]] if dark.any() else []
+            first = min(onsets)  # a camera that goes black is dark before it reads as frozen
             worst["t"] = float(first)
         worst.update(
             severity=max(worst["severity"], sev), frozen=max(worst["frozen"], f_share), dark=max(worst["dark"], d_share)

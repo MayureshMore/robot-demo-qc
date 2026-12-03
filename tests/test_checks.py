@@ -223,11 +223,17 @@ def test_camera_flags_a_dark_video_in_its_second_column():
     assert "camera_dark" in SCAN_COLUMNS
 
 
+def test_camera_worst_moment_is_when_it_goes_black():
+    r = camera_result(pixel=lambda ep, i: frame(0) if i >= 150 else frame(40 + i % 50))  # black from 5 s
+    assert r.flagged and r.details["camera_dark"] > 0.3 and r.score > 0.3
+    assert 5.0 <= r.t_sec < 6.0  # the first dark sample (5.45 s), not the first frozen one (6.36 s)
+
+
 def test_camera_does_not_flag_a_video_it_cannot_read():
     r = camera_result(cameras=("observation.images.wrist",))  # the episode asks for 'front'
     assert math.isnan(r.score) and math.isnan(r.details["camera_dark"]) and math.isnan(r.t_sec)
     assert not r.flagged  # a read error (often the network) is not a camera fault
-    assert "error" in r.details["cameras"]["front"] and r.details["unreadable"] == 1
+    assert r.details["cameras"]["front"]["error"].startswith("KeyError: ") and r.details["unreadable"] == 1
 
 
 def test_camera_scores_the_cameras_it_can_read():
