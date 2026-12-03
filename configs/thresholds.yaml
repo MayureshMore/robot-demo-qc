@@ -147,3 +147,86 @@ profiles:
         max: 0.2484
         n: 50
         floor_applied: false
+  armnet_teleop:
+    reference:
+      repo_id: armnet/armnetbench_v01_lerobot_so101
+      revision: 1db69c82b589c7172ee31a6b8f7ef58d1fc2c663
+      episodes: null
+      excluded: 8,12,58,128,174,180,201,239,251,255,256,258,263,268,275,280,288,294,307,333,355,396,465,513,524,542,559,561,564,576,579,586,592,603,605,606,623,638,697,808,816,820,840,877,896,916,919,926,935,937,943,946,950,957,978,1020,1031,1053,1101,1113,1116,1168,1172,1203,1214,1223,1225,1231,1237,1239,1241,1249,1257,1271,1345,1375,1403,1451,1467,1490,1528,1549,1553,1555,1562,1568,1579,1588,1590,1593,1618,1667,1718,1720,1767,1770,1797,1819,1825,1839,1843,1847,1854,1857,1859,1871,1881,1888,1892,1908,1950,1979,2014,2061,2074,2099,2131,2166,2169,2174,2180,2189,2192,2194,2197,2202,2214,2246,2248,2290,2364,2365,2400,2416,2433,2455,2464,2473,2475,2476,2481,2495,2496,2498
+      n_episodes: 328
+      skipped_checks:
+      - camera
+    percentile: 95.0
+    calibrated_at: '2026-12-03T08:13:01Z'
+    tool_commit: 848bf7af01
+    thresholds:
+      idle_share: 0.2928
+      idle_max_pause_s: 1.6325
+      jerk: 2.901
+      regrasps: 2.0
+      length_z: 2.0982
+      tracking_err: 2.2398
+      joint_limit_share: 0.1278
+      camera_frozen: 0.1
+      camera_dark: 0.1
+    distribution:
+      idle_share:
+        p50: 0.1741
+        p90: 0.2649
+        p95: 0.2928
+        p99: 0.3349
+        max: 0.3723
+        n: 328
+        floor_applied: false
+      idle_max_pause_s:
+        p50: 0.0
+        p90: 1.35
+        p95: 1.6325
+        p99: 2.319
+        max: 3.55
+        n: 328
+        floor_applied: false
+      jerk:
+        p50: 2.5685
+        p90: 2.8462
+        p95: 2.901
+        p99: 3.1016
+        max: 3.1564
+        n: 328
+        floor_applied: false
+      regrasps:
+        p50: 0.0
+        p90: 1.0
+        p95: 2.0
+        p99: 3.73
+        max: 7.0
+        n: 328
+        floor_applied: false
+      length_z:
+        p50: 0.5821
+        p90: 1.3779
+        p95: 2.0982
+        p99: 3.2068
+        max: 4.607
+        n: 328
+        floor_applied: false
+      tracking_err:
+        p50: 1.4612
+        p90: 2.1242
+        p95: 2.2398
+        p99: 2.509
+        max: 2.6496
+        n: 328
+        floor_applied: false
+      joint_limit_share:
+        p50: 0.0037
+        p90: 0.0588
+        p95: 0.1278
+        p99: 0.4424
+        max: 0.5538
+        n: 328
+        floor_applied: false
+      camera_frozen:
+        note: not measured (check skipped); floor used
+      camera_dark:
+        note: not measured (check skipped); floor used
