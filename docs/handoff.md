@@ -2,6 +2,26 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-03 · driver: MM
+
+Done
+- #26 (interfaces) merged into `main` as a merge commit (b132a22, D17). #27 and SP's #35 were
+  retargeted to `main` before `mm/feat/interfaces` was deleted; no branch needed a rebase.
+- ZP rebased M1 into one chain on `mm/data/eval-sample` (#42–#46), fixed MM's review points
+  (unreadable video, D16 renumber, `prov/` tags, camera note) and approved #26, #34 and #41.
+- SP fixed every review point on #34–#36, #39 and #40; MM checked each fix. SP reviewed ZP's #42
+  and #43 (severity columns in the scan, smoothing before the jerk check).
+- `docs/STATUS.md` brought up to date for the sync (#49).
+
+Next
+- SP: re-review #27, then #27 and #28 merge; approve #41; review #48 and #49.
+- ZP: re-review #29, #30 and #33; answer SP on #42 and #43; review #48 and #49.
+- MM: approve #35, #36, #39, #40 and #46; label the 50 episodes (#22).
+- Sync: SP's P1 and P5 work under the cap (D15); severity columns (#42).
+
+Blockers
+- #27: SP's change request is still open; everything stacked on the loader waits.
+
 ## 2026-12-02 · driver: MM
 
 Done
