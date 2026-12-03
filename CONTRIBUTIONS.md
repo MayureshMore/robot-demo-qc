@@ -48,6 +48,8 @@ paper moved to SP.
 - **Fixes from the review of #34** (`mm/fix/atomic-write-and-fixtures`): `_atomic_write` removes
   its `.partial` file when a write fails (found by SP); the packed-MP4 test fixture moved to
   `packed_mp4()` in `demo_qc/testing.py` and the shared `packed_video` fixture in `tests/conftest.py`.
+- **Merge method** (D17, `mm/docs/merge-commits`): P2 merges with merge commits, so stacked PRs
+  need no rebase after a merge and approvals stay valid; CLAUDE.md section 3 notes the exception.
 - **Restructure** (D15, `mm/docs/restructure-sp`): proposed SP as P2 lead with MM's remaining
   work (M1 stays with ZP), and updated CLAUDE.md, CODEOWNERS, the README, the plan and the PR
   template to match.
