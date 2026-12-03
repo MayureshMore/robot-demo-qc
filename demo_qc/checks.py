@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import math
 import sys
+import warnings
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, fields, replace
@@ -84,6 +85,9 @@ class QCConfig:
     limit_margin_frac: float = 0.03
 
     profile: str = ""  # which thresholds profile was loaded ("" = none)
+    # The profile's joint ranges and gripper levels, so a scan scores in the units its thresholds
+    # were set in (None: take them from the loaded episodes). Written by `demo-qc calibrate`.
+    normalization: dict | None = None
 
     @classmethod
     def from_yaml(cls, path: str | Path = THRESHOLDS_PATH, profile: str | None = None, repo_id: str | None = None):
@@ -95,7 +99,7 @@ class QCConfig:
         import yaml
 
         doc = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
-        known = {f.name for f in fields(cls)} - {"thresholds", "profile"}
+        known = {f.name for f in fields(cls)} - {"thresholds", "profile", "normalization"}
         signal = doc.get("signal") or {}
         unknown = set(signal) - known
         if unknown:
@@ -113,6 +117,7 @@ class QCConfig:
             if unknown:
                 raise ValueError(f"unknown thresholds in profile {profile!r}: {sorted(unknown)}")
             cfg.thresholds, cfg.profile = {k: float(v) for k, v in th.items()}, profile
+            cfg.normalization = profiles[profile].get("normalization")
         return cfg
 
     def threshold(self, key: str) -> float:
@@ -224,14 +229,26 @@ class DatasetContext:
     limit_hi: np.ndarray | None = None
     rest_at_lo: np.ndarray | None = None  # (D,) bool: the arm rests against this limit
     rest_at_hi: np.ndarray | None = None
+    normalization_source: str = "episodes"  # "profile" when the ranges came from the calibration
+
+    def normalization(self, joint_names: Sequence[str]) -> dict:
+        """The joint ranges and gripper levels, as stored in a thresholds profile."""
+        return {
+            "joint_names": list(joint_names),
+            "joint_scale": [round(float(x), 6) for x in self.joint_scale],
+            "gripper_closed_level": round(float(self.gripper_closed_level), 6),
+            "gripper_open_level": round(float(self.gripper_open_level), 6),
+        }
 
     @classmethod
     def from_episodes(
         cls, episodes: Iterable[Episode], cfg: QCConfig | None = None, reference: Iterable[Episode] | None = None
     ) -> DatasetContext:
-        """Joint ranges and gripper levels use every episode. Per-task length statistics and the
-        typical number of gripper closes use `reference` when given (for example the human demos
-        only); a task missing from the reference falls back to all of its episodes."""
+        """Joint ranges and gripper levels use every episode, unless `cfg.normalization` (from the
+        thresholds profile) has them for the same joints: then those are used, so scores stay in
+        the units the thresholds were calibrated in whichever episodes are loaded. Per-task length
+        statistics and the typical number of gripper closes use `reference` when given (for example
+        the human demos only); a task missing from the reference falls back to all of its episodes."""
         cfg = cfg or QCConfig()
         eps = list(episodes)
         if not eps:
@@ -247,7 +264,20 @@ class DatasetContext:
             lo, hi = np.percentile(cmd, 5), np.percentile(cmd, 95)
             span = max(hi - lo, 1e-6)
             closed, opened = lo + cfg.gripper_closed_frac * span, lo + cfg.gripper_open_frac * span
-        ctx = cls(scale, float(closed), float(opened), {}, {})
+        source = "episodes"
+        norm = cfg.normalization
+        if norm:
+            if list(norm.get("joint_names", [])) == list(eps[0].joint_names):
+                scale = np.asarray(norm["joint_scale"], dtype=float)
+                closed, opened = float(norm["gripper_closed_level"]), float(norm["gripper_open_level"])
+                source = "profile"
+            else:
+                warnings.warn(
+                    f"profile {cfg.profile!r} was calibrated on joints {norm.get('joint_names')}, this dataset has "
+                    f"{eps[0].joint_names}; using joint ranges from the loaded episodes",
+                    stacklevel=2,
+                )
+        ctx = cls(scale, float(closed), float(opened), {}, {}, normalization_source=source)
 
         # Limits from the config where given, never narrower than what the data reached, so a
         # wrong config entry cannot make every frame "near a limit".
@@ -577,6 +607,7 @@ def _calibrate_command(args: argparse.Namespace) -> int:
         print("demo-qc calibrate: no human reference episodes", file=sys.stderr)
         return 1
     print(f"{len(reference)} reference episodes of {len(eps)} loaded from {args.repo_id}", file=sys.stderr)
+    cfg = replace(cfg, normalization=None)  # calibration sets the ranges; it doesn't reuse another profile's
     ctx = DatasetContext.from_episodes(eps, cfg, reference=reference)
     skip = ("camera",) if args.no_video else ()
     scores = score_episodes(reference, ctx, cfg, skip)
@@ -603,6 +634,7 @@ def _calibrate_command(args: argparse.Namespace) -> int:
             "tool_commit": tool_commit(),
             "thresholds": thresholds,
             "distribution": dist,
+            "normalization": ctx.normalization(eps[0].joint_names),
         },
     )
     out = Path(args.results) / f"{args.profile}_scores.csv"
@@ -725,6 +757,7 @@ def _scan_command(args: argparse.Namespace) -> int:
     eps = list(ds)
     reference = [e for e in eps if e.source == "human" and e.index not in exclude]
     ctx = DatasetContext.from_episodes(eps, cfg, reference=reference or None)
+    print(f"joint ranges from the {ctx.normalization_source}", file=sys.stderr)
     scan = [e for e in eps if targets is None or e.index in set(targets)]
     print(f"scanning {len(scan)} episodes of {args.repo_id} with profile {cfg.profile!r}", file=sys.stderr)
 

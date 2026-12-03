@@ -48,6 +48,8 @@ Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1).
   (flags-per-check chart, worst 10 episodes, thumbnail strips with the worst moment outlined),
   `demo-qc scan --html`, the example in `examples/svla_so101_pickplace/`, and the M1 README
   section with the length-check caveat.
+- **Profile normalization** (`zp/feat/profile-normalization`, from SP's review of #44): the
+  joint ranges and gripper levels are stored in each thresholds profile and reused by `scan`.
 
 ## Shradha Pujari (SP) · @Shradhapujari
 
