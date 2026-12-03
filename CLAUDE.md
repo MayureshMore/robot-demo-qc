@@ -14,7 +14,7 @@ All three people work on all four projects. Each project has one lead and three 
 
 | Project | Repo | Lead | MM owns | ZP owns | SP owns |
 |---|---|---|---|---|---|
-| P1 SO-101 teleop + imitation learning | `so101-imitation-learning` | ZP | Training pipeline (ACT on Colab), statistical evaluation, running P2's QC tool on P1 data | Arm build, calibration, recording SOP, recording the demos (physical) | Trial protocol and scoring rubric, scoring trials from saved videos, failure analysis, generalization experiment |
+| P1 SO-101 teleop + imitation learning | `so101-imitation-learning` | ZP | Training pipeline and tooling (Colab notebook, provenance), statistical evaluation, running P2's QC tool on P1 data, README and video | Arm build, calibration, recording SOP, recording both demo sets (physical), safety supervisor for every arm session | Model training, real-robot evaluation (protocol, operating trials with ZP supervising, scoring from saved videos), generalization experiment, failure analysis |
 | P2 Demo QC + AI judge + issue log (P2 + P4 merged) | `robot-demo-qc` | MM | VLM judge, evaluation and statistics, integration (M0, M2, M3) | Rule-based checks and thresholds, scan CSV and HTML report (M1) | Issue log, clips, shift report, Gradio Space (M4, M5) |
 | P3 ROS 2 rover (mapping, odometry, Nav2 only) | `ros2-rover` | SP | Networking: ROS 2/DDS over Wi-Fi, micro-ROS agent link, link-drop handling, remote access and monitoring, CI and Docker | URDF, Gazebo simulation, slam_toolbox and Nav2 configuration and tuning | Hardware build, wiring, ESP32 firmware and PID, odometry drift tests (physical) |
 | P5 Imitation vs RL on Push-T (minimum version) | `rl-vs-imitation-pusht` | MM | RL: Push-T wrapper for Stable-Baselines3, SAC with 3 seeds | Imitation: Diffusion Policy at 2–3 demo fractions | Shared evaluation script, compute and cost accounting, results pipeline and plots |
@@ -27,6 +27,7 @@ Shared task in P2: all three label the same 50 episodes independently, so agreem
 
 Ownership rules:
 - The lead owns scope, decisions in `docs/decisions.md`, and merges for their project.
+  - P1 exception (D12 in `so101-imitation-learning/docs/decisions.md`): the reviewer who approves a routine PR merges it, and ZP keeps the plan and decision PRs. A workstream owner accepts decisions that only affect their own workstream; ZP can object within 48 h. MM writes P1's `docs/STATUS.md`. MM-6 (P2's QC scan on P1 data) moves to SP only if P2's scan is ready by the end of P1's week 4.
 - A workstream owner owns the design, code, tests and README section for their workstream.
 - Reviews: the PR author picks a reviewer who does not own that workstream. Every person reviews in every repo.
 - Hardware stays with its physical owner (P1 arm: ZP, P3 rover: SP). Others work from recorded data, simulation or remote access. Motor commands run only with the physical owner present.
