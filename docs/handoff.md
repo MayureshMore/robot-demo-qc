@@ -2,6 +2,25 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-07 · driver: MM (restructure, PR #50)
+
+Done
+- Team restructure: ZP is P2 lead, MM backup. `CLAUDE.md` (new shared rules), `.github/CODEOWNERS`
+  and D18 in `docs/decisions.md` on `mm/docs/restructure-2026-12-07`.
+
+Next
+- ZP: review and approve #50 (accepts D18). Then take over T16–T20 (clips, issue drafting, shift
+  report, Gradio app, Space) and reassign those issues from SP to ZP. SP's open branches
+  (`sp/feat/issue-log`, `sp/feat/clips`) stay credited to her; ZP finishes or merges them.
+- MM: T6–T8; T9 with ZP. SP: label the shared 50 episodes (T23) only.
+- **Picking up the new rules:** they take effect in a Claude Code session once this PR is merged
+  and you `git switch main && git pull`. Claude Code reads `CLAUDE.md` at the start of every
+  session, so nothing else needs installing. A branch made before the merge still has the old
+  `CLAUDE.md`: rebase it onto `main` (or merge `main` into it) before the next session on it.
+
+Blockers
+- CI did not start on 2026-12-07 (GitHub Actions incident from 19:29 UTC); re-run once it clears.
+
 ## 2026-11-30 · driver: SP (#16)
 
 Done
