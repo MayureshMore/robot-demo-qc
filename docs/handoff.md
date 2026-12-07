@@ -30,7 +30,8 @@ Done
   tune episodes 81 and 114: nothing truncated (128k context; +1,063 input tokens per image), all
   verdicts parsed, model seconds last 4.1 / key3 9.3 / even8 24.7 / skeptic 29.7. Ollama's prefix
   reuse makes timing order-dependent, so runs go one setup at a time (D13). Update posted on #7.
-  Pilot files in `results/judge/armnet__armnetbench_v01_lerobot_so101/` are not committed.
+  Pilot records committed on 2026-12-07 as `pilot.jsonl` and `pilot_skeptic_first.jsonl` in
+  `results/judge/armnet__armnetbench_v01_lerobot_so101/`.
 - T6 (#7) runs done. Tune split: prompt version 1 kept. Revision 1 lowered the mean balanced
   accuracy of the four setups from 0.65 to 0.60, so the rule set before tuning dropped it. Prompts
   frozen at `8bb4ced809cc` (D14, `9b211f8`). Test split: 144 episodes in 4 setups, 576 records, no
