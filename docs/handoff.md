@@ -2,6 +2,48 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-07 · driver: SP (handoff of T16–T20 to ZP, D18)
+
+Stopped all work on T16–T20 today. Nothing is uncommitted or unpushed: every `sp/` branch
+matches its PR.
+
+Done
+- T15 issue log (#16): merged in #35.
+- T16 clips (#17): PR #34, `sp/feat/clips`, base `mm/feat/loader`. Approved.
+- T17 issue drafts (#18): PR #36, `sp/feat/issue-drafts`, base `sp/feat/clips`. Approved.
+- T18 shift report (#19): PR #39, `sp/feat/shift-report`, base `sp/feat/issue-drafts`. Approved.
+- T19 Gradio app (#20): PR #40, `sp/feat/gradio-app`, base `sp/feat/issue-drafts`. Approved.
+- Credit for all of the above stays with SP in `CONTRIBUTIONS.md` (D18).
+
+Left for ZP
+- Merge order: #27 (loader) → #34 → #36 → #39 and #40. #27's approvals were dismissed by
+  rebases, so it needs a fresh one first.
+- #36, after #42 and #45 are on `main`:
+  - import `CHECK_COLUMNS` from `schema.py` and delete the copy in `issues.py` (`app.py` imports
+    it from there too);
+  - rule-issue time: `t_<check>`, else `worst_t_sec`, else `length_s`;
+  - severity: `sev_<check>` instead of the max over the check's columns.
+- #34: drop `_write_or_clean` in `clips.py` once #38's `_atomic_write` cleanup is on `main`.
+- T20 (#21: Space, README GIF, 60–90 s video, M4/M5 README section): not started. Needs real
+  scan and judge data, MM's evaluation report (#9) and the real HF org name.
+- Issues #17–#21 are still assigned to SP on GitHub; reassign them to ZP.
+
+Gotchas
+- `issues draft` needs `--setup` and `--model` when `runs.jsonl` holds several of either; the
+  latest run per episode wins (retries and new `prompts_sha`).
+- Media paths in the issue DB are stored relative to the DB's folder, so the DB and `media/` move
+  together (the Space relies on this).
+- `FakeVideo` includes a frame at t = duration; a real packed episode ends one frame earlier. Test
+  episode-end behaviour on the packed MP4 fixture in `tests/test_video.py`.
+- CI doesn't install `[app]`, so the `build_app` test skips there; run it locally with Gradio.
+- `demo-qc app` passes the DB's folder to Gradio's `allowed_paths`; without it the clips don't play.
+- With an editable install, `demo_qc` imports from the checkout it was installed from, not from
+  another worktree. Test a PR branch in its own checkout or env.
+
+Blockers
+- None from SP. SP is on P2 only for the 50 labels (T23, #24), once the labeling app (#29) is
+  merged.
+
 ## 2026-11-30 · driver: SP (#16)
 
 Done
