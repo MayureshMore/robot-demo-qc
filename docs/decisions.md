@@ -193,3 +193,10 @@ rounding but keeps a 4-8 Hz tremor far above it; 0.25 s averaged a 4 Hz tremor a
 too long. On the 50 svla_so101 demos the raw scores sit well above the synthetic quantization
 floor and the ranking barely changes with smoothing, so the change is for robustness on noisier
 recordings; the thresholds were recalibrated with it.
+
+Joint ranges travel with the profile (raised by SP on #44): most scores are normalized by each
+joint's p0.5..p99.5 range and the gripper levels, which used to come from whichever episodes
+were loaded, so `scan --episodes 0-9` measured on a different scale from the calibration's.
+`calibrate` now stores them under the profile's `normalization`, and `scan` uses them when the
+dataset's joint names match (it prints which it used). Other joints get a warning and the loaded
+episodes' ranges. Calibration never reuses another profile's ranges.

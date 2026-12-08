@@ -110,3 +110,48 @@ def test_calibrate_command_writes_a_profile_from_human_demos_only(tmp_path, monk
 
     cfg = QCConfig.from_yaml(config, repo_id="fake/demos")
     assert cfg.profile == "fake" and not math.isnan(cfg.threshold("jerk"))
+
+
+def test_the_profile_keeps_the_joint_ranges_scans_use(tmp_path, monkeypatch):
+    config = tmp_path / "thresholds.yaml"
+    shutil.copy(THRESHOLDS_PATH, config)
+    monkeypatch.setattr("demo_qc.load.DemoDataset", FakeDataset)
+    args = ["calibrate", "fake/demos", "--profile", "fake", "--no-video", "--config", str(config)]
+    assert cli.main(args + ["--results", str(tmp_path / "res")]) == 0
+    norm = yaml.safe_load(config.read_text(encoding="utf-8"))["profiles"]["fake"]["normalization"]
+    eps = list(FakeDataset("fake/demos"))
+    assert norm["joint_names"] == eps[0].joint_names and len(norm["joint_scale"]) == len(eps[0].joint_names)
+
+    # A scan of two episodes scores in the calibration's units, not in ranges from those two.
+    cfg = QCConfig.from_yaml(config, repo_id="fake/demos")
+    few = eps[:2]
+    ctx = DatasetContext.from_episodes(few, cfg)
+    assert ctx.normalization_source == "profile"
+    assert np.allclose(ctx.joint_scale, norm["joint_scale"])
+    own = DatasetContext.from_episodes(few, QCConfig())
+    assert own.normalization_source == "episodes" and not np.allclose(own.joint_scale, norm["joint_scale"])
+
+
+def test_other_joints_warn_and_use_the_loaded_episodes():
+    cfg = QCConfig(profile="p", normalization={"joint_names": ["a", "b"], "joint_scale": [1.0, 1.0],
+                                               "gripper_closed_level": 0.0, "gripper_open_level": 1.0})  # fmt: skip
+    eps = [make_episode(i, seed=i) for i in range(3)]
+    with pytest.warns(UserWarning, match="calibrated on joints"):
+        ctx = DatasetContext.from_episodes(eps, cfg)
+    assert ctx.normalization_source == "episodes"
+
+
+def test_calibration_sets_its_own_ranges(tmp_path, monkeypatch):
+    config = tmp_path / "thresholds.yaml"
+    doc = yaml.safe_load(THRESHOLDS_PATH.read_text(encoding="utf-8"))
+    eps = list(FakeDataset("fake/demos"))
+    wrong = {"joint_names": eps[0].joint_names, "joint_scale": [1e-3] * 6,
+             "gripper_closed_level": 0.0, "gripper_open_level": 0.0}  # fmt: skip
+    doc["profiles"] = {"old": {"thresholds": {}, "normalization": wrong}}
+    doc["default_profile"] = "old"
+    config.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    monkeypatch.setattr("demo_qc.load.DemoDataset", FakeDataset)
+    args = ["calibrate", "fake/demos", "--profile", "new", "--no-video", "--config", str(config)]
+    assert cli.main(args + ["--results", str(tmp_path / "res")]) == 0
+    new = yaml.safe_load(config.read_text(encoding="utf-8"))["profiles"]["new"]["normalization"]
+    assert min(new["joint_scale"]) > 1e-3  # from the data, not the old profile
