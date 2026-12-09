@@ -2,6 +2,21 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-08 · driver: MM
+
+Done
+- #41 (D15, SP as P2 lead) closed as superseded by #50 (D18, ZP leads P2), as ZP asked on #41.
+- D17 (#48) moved onto `main` on its own: its two commits were rebuilt on `main`, without D15.
+- #32: the D13 pilot judge records committed on `mm/exp/judge-runs` (27c3760).
+
+Next
+- When #50 merges, keep the D17 exception line in CLAUDE.md section 3: #50's CLAUDE.md still
+  says "Rebase and merge" for every repo.
+- ZP: re-approve #48, and #27 with the rest of the stack.
+
+Blockers
+- #27 needs a fresh approval; everything stacked on it waits.
+
 ## 2026-12-03 · driver: MM
 
 Done
