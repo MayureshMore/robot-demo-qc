@@ -39,12 +39,20 @@ def _allowed(values, allowed, what: str) -> None:
 
 
 def _atomic_write(path: str | Path, write) -> Path:
-    """Write via `<name>.partial` and rename, so a crash never leaves a half file under `path`."""
+    """Write via `<name>.partial` and rename, so a crash never leaves a half file under `path`.
+
+    If `write` fails, the `.partial` file is removed and the error re-raised; a file already at
+    `path` stays as it was.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".partial")
-    write(tmp)
-    os.replace(tmp, path)
+    try:
+        write(tmp)
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     return path
 
 

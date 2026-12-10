@@ -11,6 +11,7 @@ from demo_qc.schema import (
     CheckResult,
     Draft,
     SchemaError,
+    _atomic_write,
     read_own_labels,
     read_runs,
     read_scan,
@@ -80,6 +81,30 @@ def test_write_then_read_round_trips(scan, tmp_path):
     out = write_scan(scan, tmp_path / "out" / "scan.csv")
     pd.testing.assert_frame_equal(read_scan(out), scan)
     assert not list(tmp_path.rglob("*.partial"))
+
+
+def test_failed_write_leaves_no_partial_and_keeps_the_old_file(tmp_path):
+    out = tmp_path / "out.csv"
+    out.write_text("old\n")
+
+    def half_then_fail(tmp):
+        tmp.write_text("half")
+        raise OSError("disk full")
+
+    with pytest.raises(OSError, match="disk full"):
+        _atomic_write(out, half_then_fail)
+    assert out.read_text() == "old\n"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["out.csv"]
+
+
+def test_interrupted_write_also_cleans_up(tmp_path):
+    def interrupted(tmp):
+        tmp.write_text("half")
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        _atomic_write(tmp_path / "new.csv", interrupted)
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_write_refuses_an_invalid_table(scan, tmp_path):
