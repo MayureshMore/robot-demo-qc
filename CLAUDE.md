@@ -59,6 +59,7 @@ Ownership rules:
 - Merge rules: CI green, 1 approval from a human other than the author (from their own GitHub account), "Rebase and merge" so every commit keeps its real author in `main`'s history, delete the branch. Claude Code never approves a PR.
   - Review window: a requested reviewer has 48 hours; after that the author asks another teammate or the backup.
   - Merge window: the lead merges within 48 hours of approval; after that the backup merges.
+- Exception, P2 (`robot-demo-qc`, decision D17): use "Create a merge commit" instead. It keeps every commit's SHA and real author, so stacked PRs need no rebase after a merge and approvals stay valid. Never squash. Retarget the next PR to `main` before deleting a merged branch.
 - `main` is protected: no direct pushes, required review, required CI.
 
 ## 4. Commits
