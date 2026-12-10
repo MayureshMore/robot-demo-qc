@@ -1,8 +1,8 @@
 # Reviews are requested from the owner of every path a PR touches.
 # The last matching pattern wins. Owners need write access to the repo for this to work.
 
-# Lead (MM): everything not listed below, including repo setup, docs and CI
-*                               @MayureshMore
+# Lead (ZP) and backup (MM): everything not listed below, including repo setup, docs and CI
+*                               @zeelpatel2 @MayureshMore
 
 # MM: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3)
 /demo_qc/load.py                @MayureshMore
@@ -26,21 +26,21 @@
 /tests/test_checks*.py          @zeelpatel2
 /tests/test_report*.py          @zeelpatel2
 
-# SP: issue log, clips, shift report, Gradio Space (M4, M5)
-/demo_qc/issues.py              @Shradhapujari
-/demo_qc/clips.py               @Shradhapujari
-/demo_qc/shift.py               @Shradhapujari
-/demo_qc/app.py                 @Shradhapujari
-/space/                         @Shradhapujari
-/tests/test_issues*.py          @Shradhapujari
-/tests/test_clips*.py           @Shradhapujari
-/tests/test_shift*.py           @Shradhapujari
-/tests/test_app*.py             @Shradhapujari
+# ZP (from 2026-12-07, D18): issue log, clips, shift report, Gradio Space (M4, M5)
+/demo_qc/issues.py              @zeelpatel2
+/demo_qc/clips.py               @zeelpatel2
+/demo_qc/shift.py               @zeelpatel2
+/demo_qc/app.py                 @zeelpatel2
+/space/                         @zeelpatel2
+/tests/test_issues*.py          @zeelpatel2
+/tests/test_clips*.py           @zeelpatel2
+/tests/test_shift*.py           @zeelpatel2
+/tests/test_app*.py             @zeelpatel2
 
 # Shared contracts and test helpers: a change needs every owner who uses them
-/demo_qc/schema.py              @MayureshMore @zeelpatel2 @Shradhapujari
-/demo_qc/testing.py             @MayureshMore @zeelpatel2 @Shradhapujari
-/tests/fixtures/                @MayureshMore @zeelpatel2 @Shradhapujari
+/demo_qc/schema.py              @MayureshMore @zeelpatel2
+/demo_qc/testing.py             @MayureshMore @zeelpatel2
+/tests/fixtures/                @MayureshMore @zeelpatel2
 
 # Shared task: all three label the same 50 episodes
 /labels/                        @MayureshMore @zeelpatel2 @Shradhapujari
