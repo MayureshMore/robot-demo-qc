@@ -38,7 +38,11 @@ Workstream: rule-based checks, thresholds, scan CSV and HTML report (M1).
 
 Workstream: issue log, clips, shift report, Gradio Space (M4, M5).
 
-- Nothing merged yet.
+- **T15 issue log** (#16, `sp/feat/issue-log`): confirmed D8 with details (new decisions entry);
+  `demo_qc/issues.py` with `IssueLog` (SQLite; no row without non-empty clip and screenshot;
+  idempotent re-drafts through a partial unique index; guarded `open → in_progress → resolved`;
+  `check` for missing media) and `demo-qc issues list|start|resolve|check`; 18 tests. Written
+  from the interfaces, not from the prototype.
 
 ## Shared task: 50 own labels
 
