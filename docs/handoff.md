@@ -50,9 +50,11 @@ Done
 - T2 loader (#3) on `mm/feat/loader`, stacked on #26: `PackedVideo` (PyAV, Hub range reads, episode
   offsets) and `DemoDataset`; LeRobot is the optional `[lerobot]` extra and CI runs without PyTorch
   (D11). 44 tests pass; the 2 network tests pass locally at the pinned commits.
+- T3 sample (#4) on `mm/data/eval-sample`, stacked on #27: `demo-qc sample` drew 192 ArmnetBench
+  episodes into `configs/sample.yaml` (rerun: unchanged). 52 tests pass.
 
 Next
-- MM: next of MM's issues unblocked by T2: T3 evaluation sample (#4), T5 judge (#6), T7 metrics (#8).
+- MM: next: T4 labeling app (#5, unblocks everyone's labels #22–#24), T5 judge (#6), T7 metrics (#8).
 - SP: review #1, then #25 and #26. ZP: accept the invitation, then review #26 (I2, I3).
 - After #1 merges: rebase #25, #26 and the T2 PR onto `main` (force-push of MM's own branches; ask first).
 

@@ -9,7 +9,7 @@ description = "Score every episode in a LeRobot demo dataset, flag bad demos, ju
 readme = "README.md"
 requires-python = ">=3.12"
 # Pinned. Each PR adds the dependencies it needs.
-dependencies = ["numpy==2.2.6", "pandas==2.3.3", "av==15.1.0", "huggingface_hub==2.5.0"]
+dependencies = ["numpy==2.2.6", "pandas==2.3.3", "av==15.1.0", "huggingface_hub==2.5.0", "pyyaml==6.0.4"]
 
 [project.optional-dependencies]
 # Opening datasets needs LeRobot, which pulls in PyTorch (decision D11).
