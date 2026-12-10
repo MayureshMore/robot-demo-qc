@@ -25,6 +25,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
   labels, per-person files, resume and atomic saves.
 - **T5 VLM judge** (#6, `mm/feat/vlm-judge`): four setups, mock / Claude / OpenAI-compatible backends,
   resumable runs with a spending cap (D12); `demo-qc judge`.
+- **T7 metrics** (#8, `mm/feat/metrics`): failure recall and precision, balanced accuracy, bootstrap
+  and paired-bootstrap CIs, Cohen's kappa with a CI, both suboptimal treatments.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
@@ -66,3 +68,4 @@ A PR that builds on code from `mm/chore/prototype-snapshot` adds a row here.
 | #4 | `demo_qc/labels.py` | `draw_sample` (MM's own prototype code) | MM: row-order independent, no timestamp in the file, rerun checks instead of overwriting |
 | #5 | `demo_qc/labels.py` | `launch_labeler`, `episode_gif` (MM's own prototype code) | MM: three labels, per-person files, metadata-only loading, testable `LabelFile` and header |
 | #6 | `demo_qc/judge.py`, `demo_qc/backends/`, `configs/judge_prompts.yaml` | setups, prompts, verdict parsing, backends (MM's own prototype code) | MM: one provider per module, no refusal fallback, errors vs. final answers, first episode alone before the cap's estimate |
+| #8 | `demo_qc/metrics.py` | `binary_metrics`, bootstrap, paired difference, kappa (MM's own prototype code) | MM: vectorized resamples, NaN for undefined rates, balanced accuracy NaN unless both classes exist |
