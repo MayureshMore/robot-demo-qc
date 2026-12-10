@@ -203,6 +203,73 @@ Decided before any judge run (#6), so the M3 numbers cannot shape it.
   counts; the cap can be passed by at most the episodes in flight (`--workers`).
 * Prompts are tuned on `split: tune` only; every record carries the hash of the prompt file.
 
+Amended 2026-11-30 (#7): the resume key is (episode, setup, model, prompts_sha). A new version of
+the prompts is judged afresh, and earlier versions stay in the file; evaluation uses the frozen
+version only. Spend from every version counts toward the cap.
+
+## 2026-11-30 · D13 · Judge model: Qwen2.5-VL 7B in Ollama on MM's Mac
+
+MM has no paid Anthropic key, so the judge runs (#7) use an open vision-language model served
+locally, as project-2-plan.md M2 allows ("an open Qwen-VL model").
+
+* Model `qwen2.5vl:7b` from the Ollama library: Ollama ID `5ced39dfa4ba`, 8.3B parameters,
+  Q4_K_M quantization, vision capability. Served by Ollama 0.40.19 on MM's MacBook Pro (Apple M3
+  Max, 36 GB), reached through the OpenAI-compatible backend at `http://localhost:11434/v1`.
+* Context: Ollama loads the model with a 128,000-token context (`ollama ps`; no
+  `OLLAMA_CONTEXT_LENGTH` override), so no derived model is needed. The pilot's input tokens
+  per call grow with the number of images, which a cut-off context would flatten.
+* Sampling: `temperature=0` in each request (the library model's own default is 0.0001);
+  `max_tokens=600`. In the pilot a verdict took 40-49 output tokens and the panel's three calls
+  208 at most, so 600 leaves room.
+* Cost: $0 in API fees; time on MM's Mac is the cost reported (seconds per episode from
+  `latency_s`). The run needs no `--max-usd`, and `--count-only` does not apply: the
+  OpenAI-compatible backend has no token-counting call.
+* Timing: Ollama reuses its work on a request prefix it has just processed. In the pilot the
+  skeptic panel took 4.9 s right after `even8` on the same frames, and 29.7 s on a fresh episode.
+  So the runs go one setup at a time over all episodes (`--setups last`, then `key3`, `even8`,
+  `skeptic`): every request then starts on frames the server has not just seen, and seconds per
+  episode are comparable across setups. The panel's three calls share their frames by design;
+  that reuse is part of its real cost.
+* Every record names the model; a different model or quantization is a different run and is
+  never mixed into these results. The Claude backend stays in the code for anyone with a key.
+
+## 2026-11-30 · D14 · Judge prompts frozen at `8bb4ced809cc` for the test run
+
+The judge prompts were tuned on split: tune only (48 episodes: 17 failures, 30 successes, 1
+suboptimal). The rule was set before any tune run: keep a revision only if it raises the mean
+balanced accuracy of the four setups (failure is the positive class and suboptimal counts as
+success, D6); break ties on mean failure recall, and keep the earlier version on an exact tie. At
+most two revisions.
+
+* Version 1: `configs/judge_prompts.yaml` as committed in `5a4e073`, prompts_sha `8bb4ced809cc`.
+  Balanced accuracy on tune: last 0.72, key3 0.59, even8 0.59, skeptic 0.70 (mean 0.65). Failures
+  caught out of 17: 14, 4, 3 and 8. With more frames the model called more failed episodes
+  successes. Its reasons claimed end states the frames do not show, and counted an arm still
+  holding or moving the object as done. The last frame alone erred the other way and failed some
+  successful human demos.
+* Revision 1: `configs/judge_prompts_tune_r1.yaml`, prompts_sha `d65ed21bf563`. It asks the model
+  to say what the last frame shows before deciding, and to give its reason before the verdict. It
+  also says an arm near, holding or moving toward the goal has not finished, while an object at its
+  goal counts even with the arm close by. Balanced accuracy on tune: last 0.54, key3 0.72, even8
+  0.70, skeptic 0.42 (mean 0.60). It helped key3 and even8 but hurt last and the panel. By the rule
+  it is not kept, and no second revision was tried.
+* Frozen for the test run (#7) and the report (#9):
+  * prompts_sha `8bb4ced809cc`;
+  * model `qwen2.5vl:7b` (Ollama ID `5ced39dfa4ba`, Q4_K_M) with `temperature=0` and
+    `max_tokens=600`;
+  * front and top cameras side by side, each frame's longest side at most 640 px;
+  * one setup at a time over all episodes, in the order last, key3, even8, skeptic, with
+    `--workers 1` (D13).
+
+  Nothing here changes after this entry. A change needs a new decision and a new run.
+* Test run: all 144 episodes of split: test, written to
+  `results/judge/armnet__armnetbench_v01_lerobot_so101/runs.jsonl`. Each record's `tool_commit`
+  names the commit that added this entry.
+* The tune numbers above come from the tune records of both prompt versions in that file.
+  `scripts/judge_tune_scores.py` scores them and applies the rule, and writes
+  `results/judge/armnet__armnetbench_v01_lerobot_so101/tune_prompts.md`. They are tuning evidence,
+  not results. Results are reported in #9, on split: test only.
+
 ## 2026-12-07 · D18 · Restructure: ZP leads P2
 
 ZP becomes the P2 lead, with MM as backup. ZP keeps M1 (rule checks, thresholds, scan CSV, HTML
