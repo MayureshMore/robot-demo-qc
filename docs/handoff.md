@@ -21,6 +21,36 @@ Next
 Blockers
 - CI did not start on 2026-12-07 (GitHub Actions incident from 19:29 UTC); re-run once it clears.
 
+## 2026-12-01 · driver: MM
+
+Done
+- ZP's review of #1 applied in #37 (`mm/chore/review-fixes`). Replies posted on #1 and #26:
+  `CHECK_COLUMNS` and `CHECK_TIME_COLUMNS` (`t_idle` … `t_limits`) go in `schema.py` with ZP's
+  #11; a NaN `t_sec` falls back to the episode's end.
+- #38 (`mm/fix/atomic-write-and-fixtures`, on #37): `_atomic_write` removes its `.partial` file
+  when a write fails; the packed-MP4 fixture is shared as `packed_video` in `tests/conftest.py`.
+- SP's reviews of #25–#27, fixed:
+  - #27: `PackedVideo.iter_range` returned the next episode's first frame when a range reached
+    the end of an episode. Fixed on `mm/feat/loader` with SP's test; a NaN time now raises a
+    `ValueError` naming the episode. The judge and the labeling app use `frames()` only, so the
+    judge runs are unaffected.
+  - #26: the `FakeVideo` docstring says it has a frame at t = duration and real episodes don't.
+  - #25: plan I3–I6, the test fixtures section, and sections 4 and 5 now match the code.
+- Stack #25–#38 rebased again and force-pushed. Each branch differs from before only by these
+  fixes; all authors kept. The `prov/<sha>` tags are unchanged.
+- 97 tests pass at the top of the stack (`mm/fix/atomic-write-and-fixtures`).
+
+Next
+- SP: re-review #27, and approve #25 if the plan changes cover the review. Rebase #34–#36, #39
+  and #40 onto the new stack (updated steps on #34).
+- MM and ZP: settle issue severity across checks (plan section 5, item 6) before SP changes #36.
+- ZP: start #11, including `CHECK_COLUMNS` and `CHECK_TIME_COLUMNS`.
+- Reviews of SP's #35, #36, #39 and #40 (MM or ZP).
+- Still open from 2026-11-30: label 50 episodes once #5 merges; close #7 once #32 merges.
+
+Blockers
+- #25 still needs an approval; nothing reaches `main` until it has one.
+
 ## 2026-11-30 · driver: SP (#16)
 
 Done
@@ -75,6 +105,10 @@ Done
   `results/judge/armnet__armnetbench_v01_lerobot_so101/`: `runs.jsonl`, `cost_time.{md,csv}` and
   `tune_prompts.{md,csv}`, from the new `scripts/judge_cost_time.py` and
   `scripts/judge_tune_scores.py`. 87 tests pass.
+- T8 (#9) code on `mm/feat/evaluation-report` (worktree `../robot-demo-qc-t8`), stacked on #32:
+  `demo-qc evaluate`, `scripts/evaluate.py`, `scripts/update_readme.py`; 86 tests pass. Real numbers
+  wait on ZP's scan of the sample (#14) and the label files (#22–#24).
+  MM's own labels (#22) are MM's to make, blind.
 
 Next
 - MM, ZP, SP: once #5 is merged, label your 50 episodes (#22–#24) with `demo-qc label`.
@@ -82,11 +116,18 @@ Next
   and `prompts_sha == "8bb4ced809cc"`. The report still waits on ZP's scan (#14) and the three
   label files (#22–#24).
 - Close #7 once PR #32 is merged.
-- SP: review #1, then #25 and #26. ZP: accept the invitation, then review #26 (I2, I3).
-- After #1 merges: rebase #25, #26 and the T2 PR onto `main` (force-push of MM's own branches; ask first).
+- #1 merged (rebase and merge). Before deleting a merged base branch, retarget the next PR to
+  `main` first: deleting `mm/chore/team-setup` closed #25, which was reopened after restoring the
+  branch.
+- Stack #25–#33 rebased onto `main` and force-pushed (same files and commits as before). The
+  commits that results and docs cite (`b8d287d`, `c936ceb`, `e9bba55`, `9b211f8`, `d4d7480`,
+  `5a4e073`) are kept reachable by the tags `prov/<sha>`.
+- SP: rebase `sp/feat/clips` (PR #34) onto the new `mm/feat/loader`; the commands are in MM's review
+  on #34. Review #25.
+- MM: answer ZP's review questions on #1 and #26 (`CHECK_COLUMNS`, per-check time columns, NaN `t_sec`).
 
 Blockers
-- ZP's invitation is still pending.
+- #25 needs an approval before the stack can move; every later PR needs its own.
 - #26 is about 780 lines, over the 400 guideline; split into one commit per interface.
 
 ## 2026-11-29 · driver: MM
