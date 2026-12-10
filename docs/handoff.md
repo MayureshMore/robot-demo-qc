@@ -52,9 +52,13 @@ Done
   (D11). 44 tests pass; the 2 network tests pass locally at the pinned commits.
 - T3 sample (#4) on `mm/data/eval-sample`, stacked on #27: `demo-qc sample` drew 192 ArmnetBench
   episodes into `configs/sample.yaml` (rerun: unchanged). 52 tests pass.
+- T4 labeling app (#5) on `mm/feat/labeling-app`, stacked on #28: `demo-qc label --labeler <initials>`.
+  Tried in a browser on real episodes with a throwaway file: blind header, front + top GIF, save,
+  back, and resume after restart all work. 57 tests pass.
 
 Next
-- MM: next: T4 labeling app (#5, unblocks everyone's labels #22–#24), T5 judge (#6), T7 metrics (#8).
+- MM, ZP, SP: once #5 is merged, label your 50 episodes (#22–#24) with `demo-qc label`.
+- MM: next: T5 judge (#6), T7 metrics (#8).
 - SP: review #1, then #25 and #26. ZP: accept the invitation, then review #26 (I2, I3).
 - After #1 merges: rebase #25, #26 and the T2 PR onto `main` (force-push of MM's own branches; ask first).
 
