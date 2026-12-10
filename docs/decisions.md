@@ -178,3 +178,19 @@ to one author. A PR that conflicts with `main` gets `main` merged into it, not a
 Cost: `main`'s history is not linear; `git log --first-parent main` shows one line per PR. The
 `prov/<sha>` tags stay; they are harmless. Other repos keep CLAUDE.md's rule unless their lead
 decides otherwise.
+
+## 2026-12-07 · D18 · Restructure: ZP leads P2
+
+ZP becomes the P2 lead, with MM as backup. ZP keeps M1 (rule checks, thresholds, scan CSV, HTML
+report) and takes over the issue log, clips, shift report, Gradio app and Space (T16–T20) from SP.
+MM keeps the VLM judge, evaluation and statistics (T6–T8); the integration run (T9) is MM with ZP.
+SP only labels the shared 50 episodes (T23); her earlier work (T15) stays credited to her in
+`CONTRIBUTIONS.md`.
+
+Why: SP now leads both hardware projects (P1, P3), so her P2 modules move to the P2 lead.
+
+Consequences: `.github/CODEOWNERS` maps SP's former paths to ZP, and the shared schema and test
+fixtures to MM and ZP. The default owner is ZP with MM as backup. The backup merges and updates
+`docs/STATUS.md` after 48 hours without the lead; the 3-day rule moves any stalled task
+(team `CLAUDE.md` section 11). This also replaces the "Keep the Co-Authored-By trailer" rule:
+commits, PRs and files carry no tool-attribution lines.
