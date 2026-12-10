@@ -23,6 +23,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
   outcome-blind; the ArmnetBench sample drawn into `configs/sample.yaml`.
 - **T4 labeling app** (#5, `mm/feat/labeling-app`): `demo-qc label`, blind Gradio app with three
   labels, per-person files, resume and atomic saves.
+- **T5 VLM judge** (#6, `mm/feat/vlm-judge`): four setups, mock / Claude / OpenAI-compatible backends,
+  resumable runs with a spending cap (D12); `demo-qc judge`.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
@@ -63,3 +65,4 @@ A PR that builds on code from `mm/chore/prototype-snapshot` adds a row here.
 | #3 | `demo_qc/video.py`, `demo_qc/load.py` | `VideoSource` decoding and `DemoDataset` (MM's own prototype code) | MM: split reader from loader, `from_arrays` for tests, videos not downloaded by default |
 | #4 | `demo_qc/labels.py` | `draw_sample` (MM's own prototype code) | MM: row-order independent, no timestamp in the file, rerun checks instead of overwriting |
 | #5 | `demo_qc/labels.py` | `launch_labeler`, `episode_gif` (MM's own prototype code) | MM: three labels, per-person files, metadata-only loading, testable `LabelFile` and header |
+| #6 | `demo_qc/judge.py`, `demo_qc/backends/`, `configs/judge_prompts.yaml` | setups, prompts, verdict parsing, backends (MM's own prototype code) | MM: one provider per module, no refusal fallback, errors vs. final answers, first episode alone before the cap's estimate |
