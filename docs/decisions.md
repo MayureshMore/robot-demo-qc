@@ -112,6 +112,26 @@ leave a half-written file under a final name. Rule/judge issues are unique per
 (dataset, episode, type, source), so re-drafting is idempotent. `demo-qc issues check`
 lists issues whose files have gone missing.
 
+## 2026-11-30 · D8 confirmed · Issue log integrity (SP)
+
+D8 is confirmed, with these details fixed by #16:
+
+- One SQLite table `issues` with exactly `ISSUE_COLUMNS`; `CHECK` constraints keep `source` in
+  `ISSUE_SOURCES` and `status` in `ISSUE_STATUSES`.
+- Uniqueness is enforced by the database, not by app code: a partial unique index on
+  (dataset, episode_index, type, source) `WHERE source != 'human'`, and an insert with
+  `ON CONFLICT (...) WHERE source != 'human' DO NOTHING`, which skips only that duplicate: a row
+  that breaks NOT NULL or a CHECK still raises (`INSERT OR IGNORE` would hide it as a duplicate).
+  Re-drafting a scan adds nothing and leaves existing rows as they are, so a resolved issue
+  stays resolved. Human issues are never deduplicated.
+- `add` refuses (raises `MediaMissing`, writes no row) unless the clip and the screenshot both
+  exist and are non-empty. Relative media paths are relative to the database's folder, so the
+  database and `media/` can move together (e.g. into the Space).
+- Status moves `open` → `in_progress` → `resolved`; `resolve` works from `open` too. Starting or
+  resolving a resolved issue is an error. Times are UTC ISO 8601, seconds.
+- `demo-qc issues check` lists issues whose clip or screenshot is missing or empty, and exits 1
+  when there are any.
+
 ## 2026-11-29 · D9 · Team split and the prototype
 
 The project is split into three workstreams (CLAUDE.md section 1): MM owns setup, the VLM judge,
@@ -155,3 +175,19 @@ to the loader, at pinned commits: `lerobot/svla_so101_pickplace@f641879e`,
 
 What this rules out: a CI failure when LeRobot's API changes. The pin on 0.7.0 and the network
 test cover that.
+
+## 2026-12-07 · D18 · Restructure: ZP leads P2
+
+ZP becomes the P2 lead, with MM as backup. ZP keeps M1 (rule checks, thresholds, scan CSV, HTML
+report) and takes over the issue log, clips, shift report, Gradio app and Space (T16–T20) from SP.
+MM keeps the VLM judge, evaluation and statistics (T6–T8); the integration run (T9) is MM with ZP.
+SP only labels the shared 50 episodes (T23); her earlier work (T15) stays credited to her in
+`CONTRIBUTIONS.md`.
+
+Why: SP now leads both hardware projects (P1, P3), so her P2 modules move to the P2 lead.
+
+Consequences: `.github/CODEOWNERS` maps SP's former paths to ZP, and the shared schema and test
+fixtures to MM and ZP. The default owner is ZP with MM as backup. The backup merges and updates
+`docs/STATUS.md` after 48 hours without the lead; the 3-day rule moves any stalled task
+(team `CLAUDE.md` section 11). This also replaces the "Keep the Co-Authored-By trailer" rule:
+commits, PRs and files carry no tool-attribution lines.
