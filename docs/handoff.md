@@ -9,10 +9,12 @@ Done
   kept in the profile): 108 passed, 2 skipped at the tip of the M1 chain; thresholds unchanged.
 - #48: the handoff entries name #41 instead of D15, as ZP asked on #50.
 - Asked ZP to review #27, #28, #31, #32 and #48, which have no approval on their current commits.
+- #50 (D18) merged into `main` as a merge commit (84a8abf): ZP now leads P2. `main` merged
+  into #48, keeping the D17 exception in CLAUDE.md section 3.
 
 Next
-- Once approved, merge in stack order with merge commits (D17): #27, then #28 and #34, and on
-  up. Retarget each child to `main` before deleting a merged branch.
+- Once approved, ZP (lead) merges in stack order with merge commits (D17): #27, then #28 and
+  #34, and on up. Retarget each child to `main` before deleting a merged branch.
 - MM: answer ZP's rule-12 question on #50 (does a stack waiting on one review count as one PR?).
 - `docs/STATUS.md` still lists D15 as proposed (snapshot of 2026-12-03); the next update drops it.
 
