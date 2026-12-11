@@ -2,6 +2,26 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-11 · driver: SP (commit-msg hook, PR #53)
+
+Done
+- `.githooks/commit-msg` on `sp/chore/commit-msg-hook`: rejects titles that are not
+  `<type>(<scope>): <summary>` (CLAUDE.md section 4) or are over 72 chars, and rejects
+  `Co-Authored-By` / `Generated with` lines. Merge, revert, fixup/squash and `wip:` titles pass.
+  All 42 titles on `main` pass it.
+- `tests/test_commit_msg_hook.py`: 13 cases; full suite 69 passed; pre-commit clean.
+- PR #53 opened, reviewer ZP.
+
+Next
+- ZP: review #53 (repo tooling outside SP's labeling task, so it needs the P2 lead's OK).
+- After it merges, everyone installs it once per clone:
+  `ln -sf ../../.githooks/commit-msg .git/hooks/commit-msg`.
+- SP: label the shared 50 episodes (T23); the label install waits for #27 and #29.
+
+Blockers
+- #51 also adds an entry at the top of this file; whichever merges second keeps both entries,
+  newest first.
+
 ## 2026-12-07 · driver: MM (restructure, PR #50)
 
 Done

@@ -1,0 +1,30 @@
+#!/bin/sh
+# Reject commit messages that break CLAUDE.md section 4: Conventional Commits title
+# (max 72 chars) and no tool-attribution lines. Merge, revert and fixup titles pass.
+#
+# Install once per clone:  ln -sf ../../.githooks/commit-msg .git/hooks/commit-msg
+# git calls this with the path of the message file.
+
+msg_file="$1"
+# git strips comment lines after this hook runs, so skip them here too.
+title=$(grep -v '^#' "$msg_file" | grep -m1 .)
+
+fail() {
+  echo "commit-msg: $1" >&2
+  echo "commit-msg: title was: $title" >&2
+  exit 1
+}
+
+case "$title" in
+  "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "*) ;;
+  *)
+    echo "$title" | grep -Eq '^(feat|fix|exp|data|test|docs|refactor|chore|paper)(\([a-z0-9._/-]+\))?: .+|^wip: .+' ||
+      fail "title must be <type>(<scope>): <summary>; types: feat fix exp data test docs refactor chore paper (or wip:)"
+    [ "${#title}" -le 72 ] || fail "title is ${#title} chars; max 72"
+    ;;
+esac
+
+grep -v '^#' "$msg_file" | grep -Eiq '^(co-authored-by:|generated with)' &&
+  fail "remove tool-attribution lines (Co-Authored-By, Generated with)"
+
+exit 0
