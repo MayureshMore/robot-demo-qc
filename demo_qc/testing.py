@@ -2,7 +2,8 @@
 
 Use these instead of downloading a dataset. FakeVideo packs episodes back to back, like one
 LeRobot v3.0 video file, and each frame encodes its global frame number, so a test can check
-which frame came back with `frame_number(frame)`.
+which frame came back with `frame_number(frame)`. For a real encoded file, use the
+`packed_video` fixture (tests/conftest.py, built by `packed_mp4`) and `grey_index(frame)`.
 """
 
 from __future__ import annotations
@@ -112,3 +113,52 @@ class FakeVideo:
 def frame_number(frame: np.ndarray) -> int:
     """The global frame number a FakeVideo frame encodes."""
     return int(frame[0, 0, 0]) + 256 * int(frame[0, 0, 1])
+
+
+GREY_STEP = 6  # in packed_mp4, file frame i is solid grey i * GREY_STEP
+
+
+def grey_index(frame: np.ndarray) -> int:
+    """The file frame number of a `packed_mp4` frame, read back from its grey level."""
+    return round(float(frame.mean()) / GREY_STEP)
+
+
+def packed_mp4(root, camera: str = FRONT, fps: int = 10):
+    """A real PackedVideo: one MP4 under `root` laid out like LeRobot v3.0, two episodes back to back.
+
+    Episode 0 is file frames 0-19 (0-2 s), episode 1 is frames 20-39 (2-4 s), and file frame i is
+    solid grey i * GREY_STEP, so `grey_index` tells which frame came back. Use the `packed_video`
+    fixture in tests/conftest.py rather than calling this directly.
+    """
+    from pathlib import Path
+
+    import av
+    import pandas as pd
+
+    from demo_qc.video import PackedVideo
+
+    path = Path(root) / f"videos/{camera}/chunk-000/file-000.mp4"
+    path.parent.mkdir(parents=True)
+    with av.open(str(path), "w") as out:
+        stream = out.add_stream("mpeg4", rate=fps)  # FFmpeg's own encoder: present in every PyAV build
+        stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
+        stream.gop_size = 5
+        # At the default bit rate grey levels drift by up to 4.7 (measured), too close to GREY_STEP / 2.
+        stream.bit_rate = 2_000_000
+        for i in range(40):
+            img = np.full((48, 64, 3), i * GREY_STEP, np.uint8)
+            for pkt in stream.encode(av.VideoFrame.from_ndarray(img, format="rgb24")):
+                out.mux(pkt)
+        for pkt in stream.encode():
+            out.mux(pkt)
+    meta = pd.DataFrame(
+        {
+            "episode_index": [0, 1],
+            f"videos/{camera}/chunk_index": [0, 0],
+            f"videos/{camera}/file_index": [0, 0],
+            f"videos/{camera}/from_timestamp": [0.0, 2.0],
+            f"videos/{camera}/to_timestamp": [2.0, 4.0],
+        }
+    )
+    template = "videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4"
+    return PackedVideo("local/test", meta, template, fps, root=root)

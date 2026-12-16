@@ -2,6 +2,57 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-15 · driver: MM
+
+Done
+- #48 (D17, merge commits) merged into `main` as a merge commit (6eaca71). ZP had approved it on
+  2026-12-10 and the 48-hour merge window had passed, so MM merged it as backup.
+- `main` merged into MM's stack again, bottom up, no rebase or force-push: #48 and the stack both
+  edit `CONTRIBUTIONS.md` and `docs/decisions.md`. Both sides are kept everywhere, decisions and
+  handoff entries in date order. No code changed and every PR's own diff is the same as before.
+- ruff is clean and pytest passes on every branch: 121 passed, 2 skipped at the top (#38). Merged
+  in order, #27 to #38 go into `main` without conflicts.
+
+Next
+- ZP: review #27 first, then #28–#33, #37 and #38. SP can review #27 if ZP is away: the 48-hour
+  review window has passed.
+- Still conflicting, for their owners: #34 with `mm/feat/loader` (`CONTRIBUTIONS.md`, this file),
+  #42 with `mm/data/eval-sample` (`tests/test_cli.py`: take the base's version), and #51 and #53
+  with `main` (this file only: keep every entry, newest first).
+- MM: label the 50 episodes (#22); review #53 once it merges cleanly.
+
+Blockers
+- #27 needs an approval; everything stacked on it waits.
+
+## 2026-12-10 · driver: MM
+
+Done
+- `main` (with #50, D18) merged into MM's stack from the bottom up, with merge commits (D17).
+  Nothing was rebased or force-pushed. #27 now merges into `main` without conflicts.
+  - #27: `docs/decisions.md` keeps D11 before D18.
+  - #28: `tests/test_cli.py` takes `main`'s help test, which already has this PR's change plus
+    the None check, so the file drops out of #28's diff.
+  - #30: D12 before D18; `docs/STATUS.md` takes `main`'s 2026-12-03 snapshot, so it drops out of
+    #30's diff.
+  - #32: D13 and D14 before D18. #33: handoff entries kept, newest first.
+  - #29, #31, #37 and #38: no conflicts. Every other PR diff is unchanged.
+- ruff is clean and pytest passes on every branch: 121 passed and 2 skipped at the top (#38).
+  The conda env's editable install points at the main checkout, so `cli.py`'s `find_spec` picked
+  up `labels.py` from there. Tests were run with that import hook removed.
+- The 2026-12-09 entry (reviews, D15 references) is on #48.
+
+Next
+- ZP: re-approve #27–#33, #37 and #38. The new merge commits dismissed today's approval on #27,
+  and the others' approvals are on older commits.
+- #34 (`sp/feat/clips`) now conflicts with `mm/feat/loader` in `CONTRIBUTIONS.md` and this file.
+  #42 (`zp/feat/joint-checks`) conflicts with `mm/data/eval-sample` in `tests/test_cli.py` (take
+  `main`'s version). Each owner merges the updated base into their branch.
+- Merge order is unchanged: #27, then #28 and #34, and on up, retargeting each child to `main`
+  before deleting a merged branch.
+
+Blockers
+- #27 needs ZP's re-approval; everything stacked on it waits.
+
 ## 2026-12-09 · driver: MM
 
 Done

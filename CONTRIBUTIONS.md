@@ -40,6 +40,9 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
 - **Fixes from ZP's review of #1** (`mm/chore/review-fixes`): D10 points to its amendment, the
   pre-push hook comment is current, the hook is installed by copying (works on Windows;
   `core.hooksPath` would stop pre-commit from installing), and `.gitignore` ignores `/data/` only.
+- **Fixes from the review of #34** (`mm/fix/atomic-write-and-fixtures`): `_atomic_write` removes
+  its `.partial` file when a write fails (found by SP); the packed-MP4 test fixture moved to
+  `packed_mp4()` in `demo_qc/testing.py` and the shared `packed_video` fixture in `tests/conftest.py`.
 - **Merge method** (D17, `mm/docs/merge-commits`): P2 merges with merge commits, so stacked PRs
   need no rebase after a merge and approvals stay valid; CLAUDE.md section 3 notes the exception.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
