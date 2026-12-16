@@ -23,6 +23,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
   outcome-blind; the ArmnetBench sample drawn into `configs/sample.yaml`.
 - **T4 labeling app** (#5, `mm/feat/labeling-app`): `demo-qc label`, blind Gradio app with three
   labels, per-person files, resume and atomic saves.
+- **Merge method** (D17, `mm/docs/merge-commits`): P2 merges with merge commits, so stacked PRs
+  need no rebase after a merge and approvals stay valid; CLAUDE.md section 3 notes the exception.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
