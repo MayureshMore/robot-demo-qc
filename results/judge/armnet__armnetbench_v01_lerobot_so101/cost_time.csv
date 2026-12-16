@@ -1,0 +1,5 @@
+model,setup,episodes,non_answers,calls_per_episode,images_per_episode,mean_input_tokens,mean_output_tokens,usd_per_episode,usd_total,median_seconds,p90_seconds,tool_commit,config_sha,prompts_sha,split
+qwen2.5vl:7b,last,144,0,1.0,1.0,1268.1666666666667,51.125,0.0,0.0,4.2905,4.584300000000001,d4d74802b4,e59dc240be9d,8bb4ced809cc,test
+qwen2.5vl:7b,key3,144,0,1.0,3.0,3392.2083333333335,46.25,0.0,0.0,12.893,15.6796,d4d74802b4,e59dc240be9d,8bb4ced809cc,test
+qwen2.5vl:7b,even8,144,0,1.0,8.0,8703.048611111111,43.77777777777778,0.0,0.0,34.0415,39.750600000000006,d4d74802b4,e59dc240be9d,8bb4ced809cc,test
+qwen2.5vl:7b,skeptic,144,0,3.0,24.0,26309.027777777777,222.5625,0.0,0.0,33.429,42.175000000000004,d4d74802b4,e59dc240be9d,8bb4ced809cc,test

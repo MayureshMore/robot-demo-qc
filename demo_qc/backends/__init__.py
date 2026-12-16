@@ -52,6 +52,9 @@ class MockBackend:
             text = json.dumps({"verdict": verdict, "confidence": round(0.5 + (h % 50) / 100, 2), "reason": "mock"})
         return Completion(text, 100 * n_img + 50, 40, 0.0, 0.0, self.model, "end_turn")
 
+    def count_tokens(self, system: str, parts: Parts, schema: dict | None = None) -> int:
+        return 100 * sum(1 for k, _ in parts if k == "image") + 50
+
 
 def make_backend(
     name: str,

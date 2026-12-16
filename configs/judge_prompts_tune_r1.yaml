@@ -1,0 +1,32 @@
+# Revision 1 of the judge prompts (prompts_sha d65ed21bf563), tried on split: tune on 2026-11-30 and
+# not kept (D14). The judge uses configs/judge_prompts.yaml. This file keeps the exact text behind the
+# tune records with this prompts_sha in results/judge/<dataset>/runs.jsonl.
+system: |-
+  You review recordings of a robot arm doing a manipulation task, the way a human operator reviews robot videos. You are shown frames sampled in time order from one recording. Decide whether the task described in the instruction was completed successfully by the end of the recording.
+
+  Count it as success only if the final frames show the end state the instruction asks for. Count it as failure if the task is unfinished, only partly done, done and then undone, or if objects ended up somewhere other than where the instruction says. An arm that is near the target, still holding the object, or moving toward the goal has not completed the task; earlier frames show what was attempted, not the result. If the object is at its goal in the final frame, it is a success even when the arm is still close by. Do not assume a step happened if you cannot see it. If the frames do not show enough to tell, choose the more likely outcome and lower your confidence.
+frame_label: "Frame {index} of {count} (t = {t:.1f} s of {duration:.1f} s):"
+judge: |-
+  Instruction given to the robot: "{task}"
+
+  Look at the last frame first and say where the objects named in the instruction are at the end. Then decide whether that end state is what the instruction asks for. Reply with a JSON object with the keys in this order: "reason" (what the last frame shows, then whether it matches the instruction; at most 2 sentences), "verdict" ("success" or "failure"), "confidence" (0 to 1).
+advocate: |-
+  Instruction given to the robot: "{task}"
+
+  You are the advocate on a review panel. Make the strongest honest case that the robot SUCCEEDED. Point to specific frames by number and what they show. Do not invent details that are not visible. At most 4 sentences.
+critic: |-
+  Instruction given to the robot: "{task}"
+
+  You are the critic on a review panel. Make the strongest honest case that the robot FAILED: look for an unfinished task, a dropped or misplaced object, a missed grasp, or an end state that does not match the instruction. Point to specific frames by number. Do not invent details that are not visible. At most 4 sentences.
+panel_judge: |-
+  Instruction given to the robot: "{task}"
+
+  Two reviewers argued about this recording.
+
+  Advocate (argues success):
+  {advocate}
+
+  Critic (argues failure):
+  {critic}
+
+  You are the deciding judge. Check each claim against the frames yourself; reviewers can be wrong. Decide from the end state in the last frame. Reply with a JSON object with the keys in this order: "reason" (what the last frame shows, then which argument it supports; at most 2 sentences), "verdict" ("success" or "failure"), "confidence" (0 to 1).

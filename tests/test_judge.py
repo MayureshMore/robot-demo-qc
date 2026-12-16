@@ -12,7 +12,8 @@ import yaml
 from demo_qc import cli
 from demo_qc.backends import Completion, MockBackend
 from demo_qc.backends.claude import ClaudeBackend
-from demo_qc.judge import SETUPS, VERDICT_SCHEMA, parse_verdict, run_judge
+from demo_qc.backends.openai_compat import OpenAICompatBackend
+from demo_qc.judge import SETUPS, VERDICT_SCHEMA, count_tokens_run, parse_verdict, run_judge
 from demo_qc.schema import read_runs
 from demo_qc.testing import FakeVideo
 
@@ -167,3 +168,52 @@ def test_records_are_one_json_object_per_line(setup):
     judge(setup, MockBackend(), setups=["key3"])
     lines = setup[2].read_text().splitlines()
     assert len(lines) == 3 and all(json.loads(line)["setup"] == "key3" for line in lines)
+
+
+def test_a_new_prompt_version_is_judged_again(setup, tmp_path):
+    sample, source, out = setup
+    edited = tmp_path / "prompts_v2.yaml"
+    edited.write_text(PROMPTS.read_text().replace("You review recordings", "You carefully review recordings"))
+    assert judge(setup, MockBackend(), setups=["last"])["judged"] == 3
+    again = run_judge(sample, ["last"], MockBackend(), out, source=source, prompts_path=edited)
+    assert again["judged"] == 3  # same episodes, new prompts_sha
+    assert run_judge(sample, ["last"], MockBackend(), out, source=source, prompts_path=edited)["judged"] == 0
+    assert read_runs(out)["prompts_sha"].nunique() == 2
+
+
+def test_count_only_counts_without_generating(setup, tmp_path):
+    class NoGenerating(MockBackend):
+        def complete(self, system, parts, schema=None):
+            raise AssertionError("count-only must not generate")
+
+    sample, source, _ = setup
+    out = tmp_path / "input_tokens.csv"
+    summary = count_tokens_run(
+        sample, list(SETUPS), NoGenerating(), out, split="test", source=source, prompts_path=PROMPTS
+    )
+    rows = pd.read_csv(out)
+    assert len(rows) == 12 and rows.groupby("setup")["n_calls"].max().to_dict()["skeptic"] == 3
+    # the mock counts 100 per image + 50 per request: last 150, key3 350, even8 850, skeptic 3 x 850
+    assert summary.set_index("setup")["mean"].to_dict() == {"last": 150, "key3": 350, "even8": 850, "skeptic": 2550}
+    with pytest.raises(ValueError, match="cannot count tokens"):
+        count_tokens_run(sample, ["last"], OpenAICompatBackend("qwen", client=object()), out, source=source)
+
+
+def test_claude_counts_the_request_it_would_send():
+    reply = SimpleNamespace(
+        stop_reason="end_turn",
+        model="claude-opus-5-5",
+        usage=SimpleNamespace(input_tokens=1, output_tokens=1),
+        content=[SimpleNamespace(type="text", text="{}")],
+    )
+    calls = {}
+    messages = SimpleNamespace(
+        create=lambda **kw: calls.setdefault("create", kw) and reply or reply,
+        count_tokens=lambda **kw: calls.setdefault("count", kw) and SimpleNamespace(input_tokens=1234),
+    )
+    backend = ClaudeBackend(client=SimpleNamespace(messages=messages))
+    parts = [("text", "Frame 1"), ("image", b"\xff\xd8jpeg"), ("text", "Did it work?")]
+    assert backend.count_tokens("system", parts, VERDICT_SCHEMA) == 1234
+    backend.complete("system", parts, VERDICT_SCHEMA)
+    sent = {k: v for k, v in calls["create"].items() if k != "max_tokens"}
+    assert calls["count"] == sent  # same model, system, messages and output_config

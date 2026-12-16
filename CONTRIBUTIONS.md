@@ -27,6 +27,13 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
   resumable runs with a spending cap (D12); `demo-qc judge`.
 - **T7 metrics** (#8, `mm/feat/metrics`): failure recall and precision, balanced accuracy, bootstrap
   and paired-bootstrap CIs, Cohen's kappa with a CI, both suboptimal treatments.
+- **T6 judge runs** (#7, `mm/exp/judge-runs`): resume key includes the prompt version,
+  `.env` loading, `demo-qc judge --count-only` (free input-token counts); run plan posted on #7.
+  Judge model switched to a local `qwen2.5vl:7b` in Ollama (D13), and a free pilot checked that
+  images reach the model untruncated and that timing depends on run order. Tuned the prompts on
+  the tune split under a rule set beforehand and froze them (D14). Ran the judge on all 144 test
+  episodes in the four setups. Wrote `scripts/judge_cost_time.py` and
+  `scripts/judge_tune_scores.py`.
 - **Merge method** (D17, `mm/docs/merge-commits`): P2 merges with merge commits, so stacked PRs
   need no rebase after a merge and approvals stay valid; CLAUDE.md section 3 notes the exception.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
