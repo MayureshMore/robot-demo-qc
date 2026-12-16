@@ -45,8 +45,9 @@ def build_parser() -> argparse.ArgumentParser:
         mod = importlib.import_module(module) if importlib.util.find_spec(module) else None
         if mod is not None and hasattr(mod, "register"):
             mod.register(sub)
-            continue
         for name, help_, issue in commands:
+            if name in sub.choices:  # the module registered it
+                continue
             stub = sub.add_parser(name, help=f"{help_} [not yet: #{issue}, {owner}]")
             stub.add_argument("args", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
             stub.set_defaults(func=_stub(name, owner, issue))

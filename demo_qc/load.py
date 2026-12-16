@@ -23,6 +23,26 @@ ACTION_KEY = "action"
 INFO_COLUMNS = ("success", "success_class", "policy_type", "policy_repo_id")  # ArmnetBench, D1
 
 
+def episode_source(policy_type) -> str:
+    """Scan CSV `source` from ArmnetBench's policy_type: 'human' for teleoperation (or none), else 'policy:<name>'."""
+    p = (
+        ""
+        if policy_type is None or (pd.api.types.is_scalar(policy_type) and pd.isna(policy_type))
+        else str(policy_type)
+    )
+    return "human" if p in ("", "teleoperated") else f"policy:{p}"
+
+
+def first_task(tasks) -> str:
+    """The task text in a meta/episodes `tasks` cell, which may be a list, an array or a string."""
+    if tasks is None or (pd.api.types.is_scalar(tasks) and pd.isna(tasks)):
+        return ""
+    if isinstance(tasks, str):
+        return tasks
+    tasks = list(tasks)
+    return str(tasks[0]) if tasks else ""
+
+
 @runtime_checkable
 class VideoSource(Protocol):
     """Frames from one dataset's videos.
@@ -80,8 +100,7 @@ class Episode:
     @property
     def source(self) -> str:
         """Scan CSV `source`: 'human' for teleoperation, else 'policy:<name>' (D1)."""
-        policy = str(self.info.get("policy_type") or "teleoperated")
-        return "human" if policy == "teleoperated" else f"policy:{policy}"
+        return episode_source(self.info.get("policy_type"))
 
     @property
     def label(self) -> str:
@@ -224,11 +243,7 @@ class DemoDataset:
         return (self.episode(i) for i in self.episode_ids)
 
     def task_of(self, ep_index: int) -> str:
-        tasks = self._meta.loc[ep_index].get("tasks")
-        if tasks is None or isinstance(tasks, str):
-            return tasks or ""
-        tasks = list(tasks)
-        return str(tasks[0]) if tasks else ""
+        return first_task(self._meta.loc[ep_index].get("tasks"))
 
     def info_of(self, ep_index: int) -> dict:
         row = self._meta.loc[ep_index]

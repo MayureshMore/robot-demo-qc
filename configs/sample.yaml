@@ -1,0 +1,204 @@
+# Fixed evaluation sample (decision D7). `demo-qc sample` draws it from `definition` and, when
+# run again, checks that it is unchanged. Redraw (--force) only before any result exists.
+# Tune prompts and thresholds on split: tune; report results on split: test.
+definition:
+  dataset: armnet/armnetbench_v01_lerobot_so101
+  revision: 1db69c82b589c7172ee31a6b8f7ef58d1fc2c663
+  seed: 0
+  per_task: {human: 12, policy: 12}
+  tune_fraction: 0.25
+  own_labels: 50
+counts: {episodes: 192, tasks: 8, human: 96, policy: 96, tune: 48, test: 144, own_labels: 50}
+episodes:
+- {episode_index: 8, task: Insert the colourful ring into the central wooden peg, source: 'policy:diffusion', split: test, own_label: true}
+- {episode_index: 12, task: Insert the colourful ring into the central wooden peg, source: 'policy:diffusion', split: test, own_label: false}
+- {episode_index: 58, task: Insert the colourful ring into the central wooden peg, source: 'policy:act', split: test, own_label: false}
+- {episode_index: 81, task: Insert the colourful ring into the central wooden peg, source: 'policy:smolvla', split: tune, own_label: false}
+- {episode_index: 114, task: Insert the colourful ring into the central wooden peg, source: 'policy:molmoact2', split: tune, own_label: false}
+- {episode_index: 128, task: Insert the colourful ring into the central wooden peg, source: 'policy:molmoact2', split: test, own_label: false}
+- {episode_index: 174, task: Insert the colourful ring into the central wooden peg, source: 'policy:grootn1.7', split: test, own_label: false}
+- {episode_index: 180, task: Insert the colourful ring into the central wooden peg, source: 'policy:grootn1.7', split: test, own_label: true}
+- {episode_index: 198, task: Insert the colourful ring into the central wooden peg, source: 'policy:pi0', split: tune, own_label: false}
+- {episode_index: 201, task: Insert the colourful ring into the central wooden peg, source: 'policy:pi0', split: test, own_label: true}
+- {episode_index: 239, task: Insert the colourful ring into the central wooden peg, source: 'policy:pi0.5', split: test, own_label: false}
+- {episode_index: 251, task: Insert the colourful ring into the central wooden peg, source: 'policy:pi0.5', split: test, own_label: false}
+- {episode_index: 255, task: Insert the colourful ring into the central wooden peg, source: human, split: test, own_label: false}
+- {episode_index: 256, task: Insert the colourful ring into the central wooden peg, source: human, split: test, own_label: true}
+- {episode_index: 258, task: Insert the colourful ring into the central wooden peg, source: human, split: test, own_label: false}
+- {episode_index: 263, task: Insert the colourful ring into the central wooden peg, source: human, split: test, own_label: true}
+- {episode_index: 266, task: Insert the colourful ring into the central wooden peg, source: human, split: tune, own_label: false}
+- {episode_index: 268, task: Insert the colourful ring into the central wooden peg, source: human, split: test, own_label: false}
+- {episode_index: 275, task: Insert the colourful ring into the central wooden peg, source: human, split: test, own_label: false}
+- {episode_index: 280, task: Insert the colourful ring into the central wooden peg, source: human, split: test, own_label: false}
+- {episode_index: 286, task: Insert the colourful ring into the central wooden peg, source: human, split: tune, own_label: false}
+- {episode_index: 288, task: Insert the colourful ring into the central wooden peg, source: human, split: test, own_label: true}
+- {episode_index: 294, task: Insert the colourful ring into the central wooden peg, source: human, split: test, own_label: false}
+- {episode_index: 300, task: Insert the colourful ring into the central wooden peg, source: human, split: tune, own_label: false}
+- {episode_index: 307, task: Stack the colouful blocks on top of each other, source: 'policy:diffusion', split: test, own_label: false}
+- {episode_index: 333, task: Stack the colouful blocks on top of each other, source: 'policy:diffusion', split: test, own_label: false}
+- {episode_index: 355, task: Stack the colouful blocks on top of each other, source: 'policy:act', split: test, own_label: false}
+- {episode_index: 369, task: Stack the colouful blocks on top of each other, source: 'policy:smolvla', split: tune, own_label: false}
+- {episode_index: 396, task: Stack the colouful blocks on top of each other, source: 'policy:smolvla', split: test, own_label: false}
+- {episode_index: 463, task: Stack the colouful blocks on top of each other, source: 'policy:molmoact2', split: tune, own_label: false}
+- {episode_index: 465, task: Stack the colouful blocks on top of each other, source: 'policy:molmoact2', split: test, own_label: true}
+- {episode_index: 495, task: Stack the colouful blocks on top of each other, source: 'policy:grootn1.7', split: tune, own_label: false}
+- {episode_index: 513, task: Stack the colouful blocks on top of each other, source: 'policy:pi0', split: test, own_label: false}
+- {episode_index: 524, task: Stack the colouful blocks on top of each other, source: 'policy:pi0', split: test, own_label: true}
+- {episode_index: 542, task: Stack the colouful blocks on top of each other, source: 'policy:pi0.5', split: test, own_label: true}
+- {episode_index: 559, task: Stack the colouful blocks on top of each other, source: 'policy:pi0.5', split: test, own_label: false}
+- {episode_index: 561, task: Stack the colouful blocks on top of each other, source: human, split: test, own_label: false}
+- {episode_index: 564, task: Stack the colouful blocks on top of each other, source: human, split: test, own_label: false}
+- {episode_index: 576, task: Stack the colouful blocks on top of each other, source: human, split: test, own_label: false}
+- {episode_index: 578, task: Stack the colouful blocks on top of each other, source: human, split: tune, own_label: false}
+- {episode_index: 579, task: Stack the colouful blocks on top of each other, source: human, split: test, own_label: true}
+- {episode_index: 582, task: Stack the colouful blocks on top of each other, source: human, split: tune, own_label: false}
+- {episode_index: 586, task: Stack the colouful blocks on top of each other, source: human, split: test, own_label: true}
+- {episode_index: 589, task: Stack the colouful blocks on top of each other, source: human, split: tune, own_label: false}
+- {episode_index: 592, task: Stack the colouful blocks on top of each other, source: human, split: test, own_label: false}
+- {episode_index: 603, task: Stack the colouful blocks on top of each other, source: human, split: test, own_label: true}
+- {episode_index: 605, task: Stack the colouful blocks on top of each other, source: human, split: test, own_label: false}
+- {episode_index: 606, task: Stack the colouful blocks on top of each other, source: human, split: test, own_label: false}
+- {episode_index: 623, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:diffusion', split: test, own_label: false}
+- {episode_index: 638, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:diffusion', split: test, own_label: true}
+- {episode_index: 677, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:act', split: tune, own_label: false}
+- {episode_index: 697, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:act', split: test, own_label: false}
+- {episode_index: 713, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:smolvla', split: tune, own_label: false}
+- {episode_index: 746, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:smolvla', split: tune, own_label: false}
+- {episode_index: 808, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:molmoact2', split: test, own_label: false}
+- {episode_index: 816, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:molmoact2', split: test, own_label: false}
+- {episode_index: 820, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:grootn1.7', split: test, own_label: true}
+- {episode_index: 840, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:grootn1.7', split: test, own_label: false}
+- {episode_index: 877, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:pi0', split: test, own_label: true}
+- {episode_index: 896, task: Insert the missing tool into the empty slot on the toolbox, source: 'policy:pi0.5', split: test, own_label: false}
+- {episode_index: 916, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 919, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 926, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: test, own_label: true}
+- {episode_index: 935, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 937, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: test, own_label: true}
+- {episode_index: 942, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: tune, own_label: false}
+- {episode_index: 943, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 946, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: test, own_label: true}
+- {episode_index: 948, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: tune, own_label: false}
+- {episode_index: 950, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 955, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: tune, own_label: false}
+- {episode_index: 957, task: Insert the missing tool into the empty slot on the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 978, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:diffusion', split: test, own_label: false}
+- {episode_index: 991, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:act', split: tune, own_label: false}
+- {episode_index: 1020, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:smolvla', split: test, own_label: true}
+- {episode_index: 1031, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:smolvla', split: test, own_label: false}
+- {episode_index: 1053, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:molmoact2', split: test, own_label: true}
+- {episode_index: 1101, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:molmoact2', split: test, own_label: true}
+- {episode_index: 1113, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:grootn1.7', split: test, own_label: false}
+- {episode_index: 1116, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:grootn1.7', split: test, own_label: false}
+- {episode_index: 1142, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:pi0', split: tune, own_label: false}
+- {episode_index: 1168, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:pi0', split: test, own_label: true}
+- {episode_index: 1172, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:pi0.5', split: test, own_label: false}
+- {episode_index: 1194, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: 'policy:pi0.5', split: tune, own_label: false}
+- {episode_index: 1203, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 1213, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: tune, own_label: false}
+- {episode_index: 1214, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 1223, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 1225, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 1227, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: tune, own_label: false}
+- {episode_index: 1231, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: test, own_label: true}
+- {episode_index: 1237, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: test, own_label: true}
+- {episode_index: 1239, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 1241, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: test, own_label: false}
+- {episode_index: 1246, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: tune, own_label: false}
+- {episode_index: 1249, task: Remove the small middle tool (3/8 Extension Bar 75mm) from the toolbox, source: human, split: test, own_label: true}
+- {episode_index: 1257, task: Put the eye drops on the shelf, source: 'policy:diffusion', split: test, own_label: false}
+- {episode_index: 1271, task: Put the eye drops on the shelf, source: 'policy:diffusion', split: test, own_label: false}
+- {episode_index: 1296, task: Put the eye drops on the shelf, source: 'policy:act', split: tune, own_label: false}
+- {episode_index: 1304, task: Put the eye drops on the shelf, source: 'policy:act', split: tune, own_label: false}
+- {episode_index: 1345, task: Put the eye drops on the shelf, source: 'policy:smolvla', split: test, own_label: false}
+- {episode_index: 1375, task: Put the eye drops on the shelf, source: 'policy:smolvla', split: test, own_label: false}
+- {episode_index: 1403, task: Put the eye drops on the shelf, source: 'policy:molmoact2', split: test, own_label: true}
+- {episode_index: 1451, task: Put the eye drops on the shelf, source: 'policy:molmoact2', split: test, own_label: true}
+- {episode_index: 1467, task: Put the eye drops on the shelf, source: 'policy:grootn1.7', split: test, own_label: true}
+- {episode_index: 1490, task: Put the eye drops on the shelf, source: 'policy:pi0', split: test, own_label: false}
+- {episode_index: 1491, task: Put the eye drops on the shelf, source: 'policy:pi0', split: tune, own_label: false}
+- {episode_index: 1528, task: Put the eye drops on the shelf, source: 'policy:pi0.5', split: test, own_label: false}
+- {episode_index: 1549, task: Put the eye drops on the shelf, source: human, split: test, own_label: true}
+- {episode_index: 1553, task: Put the eye drops on the shelf, source: human, split: test, own_label: false}
+- {episode_index: 1555, task: Put the eye drops on the shelf, source: human, split: test, own_label: false}
+- {episode_index: 1560, task: Put the eye drops on the shelf, source: human, split: tune, own_label: false}
+- {episode_index: 1562, task: Put the eye drops on the shelf, source: human, split: test, own_label: false}
+- {episode_index: 1564, task: Put the eye drops on the shelf, source: human, split: tune, own_label: false}
+- {episode_index: 1568, task: Put the eye drops on the shelf, source: human, split: test, own_label: false}
+- {episode_index: 1569, task: Put the eye drops on the shelf, source: human, split: tune, own_label: false}
+- {episode_index: 1579, task: Put the eye drops on the shelf, source: human, split: test, own_label: false}
+- {episode_index: 1588, task: Put the eye drops on the shelf, source: human, split: test, own_label: false}
+- {episode_index: 1590, task: Put the eye drops on the shelf, source: human, split: test, own_label: true}
+- {episode_index: 1593, task: Put the eye drops on the shelf, source: human, split: test, own_label: true}
+- {episode_index: 1618, task: Put the eye drops into the basket, source: 'policy:diffusion', split: test, own_label: true}
+- {episode_index: 1627, task: Put the eye drops into the basket, source: 'policy:diffusion', split: tune, own_label: false}
+- {episode_index: 1651, task: Put the eye drops into the basket, source: 'policy:act', split: tune, own_label: false}
+- {episode_index: 1667, task: Put the eye drops into the basket, source: 'policy:smolvla', split: test, own_label: true}
+- {episode_index: 1718, task: Put the eye drops into the basket, source: 'policy:molmoact2', split: test, own_label: false}
+- {episode_index: 1720, task: Put the eye drops into the basket, source: 'policy:molmoact2', split: test, own_label: false}
+- {episode_index: 1767, task: Put the eye drops into the basket, source: 'policy:grootn1.7', split: test, own_label: false}
+- {episode_index: 1770, task: Put the eye drops into the basket, source: 'policy:grootn1.7', split: test, own_label: false}
+- {episode_index: 1797, task: Put the eye drops into the basket, source: 'policy:pi0', split: test, own_label: false}
+- {episode_index: 1804, task: Put the eye drops into the basket, source: 'policy:pi0', split: tune, own_label: false}
+- {episode_index: 1819, task: Put the eye drops into the basket, source: 'policy:pi0.5', split: test, own_label: false}
+- {episode_index: 1825, task: Put the eye drops into the basket, source: 'policy:pi0.5', split: test, own_label: true}
+- {episode_index: 1839, task: Put the eye drops into the basket, source: human, split: test, own_label: false}
+- {episode_index: 1843, task: Put the eye drops into the basket, source: human, split: test, own_label: true}
+- {episode_index: 1847, task: Put the eye drops into the basket, source: human, split: test, own_label: false}
+- {episode_index: 1854, task: Put the eye drops into the basket, source: human, split: test, own_label: false}
+- {episode_index: 1857, task: Put the eye drops into the basket, source: human, split: test, own_label: false}
+- {episode_index: 1859, task: Put the eye drops into the basket, source: human, split: test, own_label: false}
+- {episode_index: 1867, task: Put the eye drops into the basket, source: human, split: tune, own_label: false}
+- {episode_index: 1871, task: Put the eye drops into the basket, source: human, split: test, own_label: false}
+- {episode_index: 1875, task: Put the eye drops into the basket, source: human, split: tune, own_label: false}
+- {episode_index: 1879, task: Put the eye drops into the basket, source: human, split: tune, own_label: false}
+- {episode_index: 1881, task: Put the eye drops into the basket, source: human, split: test, own_label: true}
+- {episode_index: 1888, task: Put the eye drops into the basket, source: human, split: test, own_label: true}
+- {episode_index: 1892, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:diffusion', split: test, own_label: false}
+- {episode_index: 1908, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:diffusion', split: test, own_label: true}
+- {episode_index: 1950, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:act', split: test, own_label: true}
+- {episode_index: 1965, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:act', split: tune, own_label: false}
+- {episode_index: 1979, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:smolvla', split: test, own_label: false}
+- {episode_index: 2014, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:molmoact2', split: test, own_label: false}
+- {episode_index: 2061, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:molmoact2', split: test, own_label: true}
+- {episode_index: 2070, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:grootn1.7', split: tune, own_label: false}
+- {episode_index: 2074, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:grootn1.7', split: test, own_label: true}
+- {episode_index: 2099, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:pi0', split: test, own_label: false}
+- {episode_index: 2131, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:pi0.5', split: test, own_label: false}
+- {episode_index: 2138, task: Push the Displayport cable into the cable holder on the white block, source: 'policy:pi0.5', split: tune, own_label: false}
+- {episode_index: 2166, task: Push the Displayport cable into the cable holder on the white block, source: human, split: test, own_label: false}
+- {episode_index: 2169, task: Push the Displayport cable into the cable holder on the white block, source: human, split: test, own_label: false}
+- {episode_index: 2174, task: Push the Displayport cable into the cable holder on the white block, source: human, split: test, own_label: false}
+- {episode_index: 2180, task: Push the Displayport cable into the cable holder on the white block, source: human, split: test, own_label: false}
+- {episode_index: 2186, task: Push the Displayport cable into the cable holder on the white block, source: human, split: tune, own_label: false}
+- {episode_index: 2189, task: Push the Displayport cable into the cable holder on the white block, source: human, split: test, own_label: true}
+- {episode_index: 2192, task: Push the Displayport cable into the cable holder on the white block, source: human, split: test, own_label: true}
+- {episode_index: 2194, task: Push the Displayport cable into the cable holder on the white block, source: human, split: test, own_label: true}
+- {episode_index: 2196, task: Push the Displayport cable into the cable holder on the white block, source: human, split: tune, own_label: false}
+- {episode_index: 2197, task: Push the Displayport cable into the cable holder on the white block, source: human, split: test, own_label: false}
+- {episode_index: 2202, task: Push the Displayport cable into the cable holder on the white block, source: human, split: test, own_label: false}
+- {episode_index: 2205, task: Push the Displayport cable into the cable holder on the white block, source: human, split: tune, own_label: false}
+- {episode_index: 2214, task: Remove the power cable from cable holder, source: 'policy:diffusion', split: test, own_label: false}
+- {episode_index: 2218, task: Remove the power cable from cable holder, source: 'policy:diffusion', split: tune, own_label: false}
+- {episode_index: 2246, task: Remove the power cable from cable holder, source: 'policy:act', split: test, own_label: false}
+- {episode_index: 2248, task: Remove the power cable from cable holder, source: 'policy:act', split: test, own_label: true}
+- {episode_index: 2290, task: Remove the power cable from cable holder, source: 'policy:smolvla', split: test, own_label: true}
+- {episode_index: 2339, task: Remove the power cable from cable holder, source: 'policy:molmoact2', split: tune, own_label: false}
+- {episode_index: 2364, task: Remove the power cable from cable holder, source: 'policy:grootn1.7', split: test, own_label: false}
+- {episode_index: 2365, task: Remove the power cable from cable holder, source: 'policy:grootn1.7', split: test, own_label: true}
+- {episode_index: 2400, task: Remove the power cable from cable holder, source: 'policy:pi0', split: test, own_label: false}
+- {episode_index: 2416, task: Remove the power cable from cable holder, source: 'policy:pi0', split: test, own_label: false}
+- {episode_index: 2430, task: Remove the power cable from cable holder, source: 'policy:pi0.5', split: tune, own_label: false}
+- {episode_index: 2433, task: Remove the power cable from cable holder, source: 'policy:pi0.5', split: test, own_label: false}
+- {episode_index: 2450, task: Remove the power cable from cable holder, source: human, split: tune, own_label: false}
+- {episode_index: 2455, task: Remove the power cable from cable holder, source: human, split: test, own_label: false}
+- {episode_index: 2457, task: Remove the power cable from cable holder, source: human, split: tune, own_label: false}
+- {episode_index: 2464, task: Remove the power cable from cable holder, source: human, split: test, own_label: false}
+- {episode_index: 2473, task: Remove the power cable from cable holder, source: human, split: test, own_label: true}
+- {episode_index: 2475, task: Remove the power cable from cable holder, source: human, split: test, own_label: false}
+- {episode_index: 2476, task: Remove the power cable from cable holder, source: human, split: test, own_label: true}
+- {episode_index: 2479, task: Remove the power cable from cable holder, source: human, split: tune, own_label: false}
+- {episode_index: 2481, task: Remove the power cable from cable holder, source: human, split: test, own_label: false}
+- {episode_index: 2495, task: Remove the power cable from cable holder, source: human, split: test, own_label: true}
+- {episode_index: 2496, task: Remove the power cable from cable holder, source: human, split: test, own_label: false}
+- {episode_index: 2498, task: Remove the power cable from cable holder, source: human, split: test, own_label: false}
