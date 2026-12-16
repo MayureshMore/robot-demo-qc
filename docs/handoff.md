@@ -2,6 +2,40 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-09 · driver: MM
+
+Done
+- Reviewed ZP's #42–#46 and #52 and SP's #34 and #51: all ready to approve. #52 (joint ranges
+  kept in the profile): 108 passed, 2 skipped at the tip of the M1 chain; thresholds unchanged.
+- #48: the handoff entries name #41 instead of D15, as ZP asked on #50.
+- Asked ZP to review #27, #28, #31, #32 and #48, which have no approval on their current commits.
+- #50 (D18) merged into `main` as a merge commit (84a8abf): ZP now leads P2. `main` merged
+  into #48, keeping the D17 exception in CLAUDE.md section 3.
+
+Next
+- Once approved, ZP (lead) merges in stack order with merge commits (D17): #27, then #28 and
+  #34, and on up. Retarget each child to `main` before deleting a merged branch.
+- MM: answer ZP's rule-12 question on #50 (does a stack waiting on one review count as one PR?).
+- `docs/STATUS.md` still lists D15 as proposed (snapshot of 2026-12-03); the next update drops it.
+
+Blockers
+- #27 needs a fresh approval; everything stacked on it waits.
+
+## 2026-12-08 · driver: MM
+
+Done
+- #41 (SP as P2 lead) closed as superseded by #50 (D18, ZP leads P2), as ZP asked on #41.
+- D17 (#48) moved onto `main` on its own: its two commits were rebuilt on `main` without #41.
+- #32: the D13 pilot judge records committed on `mm/exp/judge-runs` (27c3760).
+
+Next
+- When #50 merges, keep the D17 exception line in CLAUDE.md section 3: #50's CLAUDE.md still
+  says "Rebase and merge" for every repo.
+- ZP: re-approve #48, and #27 with the rest of the stack.
+
+Blockers
+- #27 needs a fresh approval; everything stacked on it waits.
+
 ## 2026-12-07 · driver: MM (restructure, PR #50)
 
 Done
@@ -20,6 +54,26 @@ Next
 
 Blockers
 - CI did not start on 2026-12-07 (GitHub Actions incident from 19:29 UTC); re-run once it clears.
+
+## 2026-12-03 · driver: MM
+
+Done
+- #26 (interfaces) merged into `main` as a merge commit (b132a22, D17). #27 and SP's #35 were
+  retargeted to `main` before `mm/feat/interfaces` was deleted; no branch needed a rebase.
+- ZP rebased M1 into one chain on `mm/data/eval-sample` (#42–#46), fixed MM's review points
+  (unreadable video, D16 renumber, `prov/` tags, camera note) and approved #26, #34 and #41.
+- SP fixed every review point on #34–#36, #39 and #40; MM checked each fix. SP reviewed ZP's #42
+  and #43 (severity columns in the scan, smoothing before the jerk check).
+- `docs/STATUS.md` brought up to date for the sync (#49).
+
+Next
+- SP: re-review #27, then #27 and #28 merge; approve #41; review #48 and #49.
+- ZP: re-review #29, #30 and #33; answer SP on #42 and #43; review #48 and #49.
+- MM: approve #35, #36, #39, #40 and #46; label the 50 episodes (#22).
+- Sync: SP's P1 and P5 work under the cap (#41); severity columns (#42).
+
+Blockers
+- #27: SP's change request is still open; everything stacked on the loader waits.
 
 ## 2026-11-30 · driver: SP (#16)
 
