@@ -1,10 +1,26 @@
+import inspect
+import io
+
 import numpy as np
 import pandas as pd
 import pytest
 import yaml
+from PIL import Image
 
 from demo_qc import cli, labels
-from demo_qc.labels import SampleChanged, build_sample_file, draw_sample, episode_table, read_sample
+from demo_qc.labels import (
+    LabelFile,
+    SampleChanged,
+    build_sample_file,
+    draw_sample,
+    episode_gif,
+    episode_header,
+    episode_table,
+    read_sample,
+    write_label_template,
+)
+from demo_qc.schema import SchemaError, read_own_labels
+from demo_qc.testing import FRONT, FakeVideo
 
 POLICIES = ["act", "diffusion", "smolvla", "pi0", "pi0.5", "grootn1.7", "molmoact2"]
 DEFINITION = {
@@ -101,8 +117,63 @@ def test_a_changed_draw_needs_force(sample_file):
     assert build_sample_file(sample_file, force=True)[1] == "redrawn"
 
 
-def test_cli_sample_and_the_label_stub(sample_file, capsys):
+def test_cli_sample(sample_file, capsys):
     assert cli.main(["sample", "--config", str(sample_file)]) == 0
     assert "written. 192 episodes: 48 tune, 144 test; 50 for own labels." in capsys.readouterr().out
-    assert cli.main(["label"]) == 2  # labels.py registers `sample` only; `label` stays a stub until #5
-    assert "issue #5" in capsys.readouterr().err
+
+
+def test_cli_label_wants_initials(capsys):
+    assert cli.main(["label", "--labeler", "mayuresh"]) == 2
+    assert "initials" in capsys.readouterr().err
+
+
+@pytest.fixture
+def drawn(sample_file):
+    build_sample_file(sample_file)
+    return sample_file
+
+
+def test_label_template_has_the_own_label_episodes_and_is_kept(drawn, tmp_path):
+    own = set(read_sample(drawn)[0].query("own_label")["episode_index"])
+    out = write_label_template(drawn, tmp_path / "labels" / "own_50_mm.csv")
+    df = read_own_labels(out)
+    assert len(df) == 50 and set(df["episode_index"]) == own and (df["own_label"] == "").all()
+    LabelFile(out, "MM").save(0, "failure", "dropped the ring")
+    write_label_template(drawn, out)  # an existing file is kept: labeling resumes
+    assert read_own_labels(out).loc[0, "own_label"] == "failure"
+    other = tmp_path / "other.csv"
+    other.write_text("episode_index,own_label,own_reason,labeler,labeled_at\n1,,,,\n")
+    with pytest.raises(SchemaError):
+        write_label_template(drawn, other)
+
+
+def test_label_file_resumes_and_saves_atomically(drawn, tmp_path):
+    out = write_label_template(drawn, tmp_path / "own_50_zp.csv")
+    labels = LabelFile(out, "ZP")
+    assert labels.first_unlabeled() == 0 and labels.done == 0
+    labels.save(0, "successful", "  ring on the peg  ")
+    labels.save(2, "suboptimal")
+    again = LabelFile(out, "ZP")
+    assert again.done == 2 and again.first_unlabeled() == 1 and again.next_unlabeled(1) == 3
+    row = again.df.iloc[0]
+    assert (row["own_label"], row["own_reason"], row["labeler"]) == ("successful", "ring on the peg", "ZP")
+    assert row["labeled_at"].endswith("Z")
+    with pytest.raises(ValueError):
+        labels.save(1, "success")  # the judge's word, not a label class
+    assert not list(tmp_path.glob("*.partial"))
+
+
+def test_the_app_text_cannot_reveal_policy_or_outcome():
+    # No policy, label, episode index or length: the index hints at the source, the length at
+    # failure (D1), so neither may reach the page (D7).
+    params = set(inspect.signature(episode_header).parameters)
+    assert params == {"pos", "total", "done", "task"}
+    text = episode_header(0, 50, 0, "Put the eye drops into the basket")
+    assert text == "### Episode 1 of 50 · 0 labeled\n**Task:** Put the eye drops into the basket"
+
+
+def test_episode_gif_puts_cameras_side_by_side():
+    video = FakeVideo({0: 2.0}, fps=10.0, size=(30, 40), cameras=(FRONT, "observation.images.top"))
+    gif = episode_gif(video, 0, [FRONT, "observation.images.top"], 2.0, n_frames=6)
+    img = Image.open(io.BytesIO(gif))
+    assert img.format == "GIF" and img.n_frames == 6 and img.size == (80, 30)
