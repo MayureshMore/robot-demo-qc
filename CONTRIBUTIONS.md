@@ -37,6 +37,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
 - **T8 evaluation report, code** (#9, `mm/feat/evaluation-report`): `demo-qc evaluate` /
   `scripts/evaluate.py` (judge setups, paired differences, rules vs. judge, label agreement, both
   treatments) and `scripts/update_readme.py`; numbers follow once #7, #14 and #22–#24 are in.
+- **Merge method** (D17, `mm/docs/merge-commits`): P2 merges with merge commits, so stacked PRs
+  need no rebase after a merge and approvals stay valid; CLAUDE.md section 3 notes the exception.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
