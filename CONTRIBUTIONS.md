@@ -25,6 +25,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
   labels, per-person files, resume and atomic saves.
 - **T5 VLM judge** (#6, `mm/feat/vlm-judge`): four setups, mock / Claude / OpenAI-compatible backends,
   resumable runs with a spending cap (D12); `demo-qc judge`.
+- **Merge method** (D17, `mm/docs/merge-commits`): P2 merges with merge commits, so stacked PRs
+  need no rebase after a merge and approvals stay valid; CLAUDE.md section 3 notes the exception.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
