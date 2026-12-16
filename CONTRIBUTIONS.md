@@ -40,6 +40,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
 - **Fixes from ZP's review of #1** (`mm/chore/review-fixes`): D10 points to its amendment, the
   pre-push hook comment is current, the hook is installed by copying (works on Windows;
   `core.hooksPath` would stop pre-commit from installing), and `.gitignore` ignores `/data/` only.
+- **Merge method** (D17, `mm/docs/merge-commits`): P2 merges with merge commits, so stacked PRs
+  need no rebase after a merge and approvals stay valid; CLAUDE.md section 3 notes the exception.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
   prototype of every module, including the parts ZP and SP now own. It is kept for reference on
   the unmerged branch `mm/chore/prototype-snapshot`. MM carries forward only MM's own parts. The
