@@ -2,6 +2,28 @@
 
 Updated at the end of every session. Newest first: date, who drove, done, next, blockers.
 
+## 2026-12-15 · driver: MM
+
+Done
+- #48 (D17, merge commits) merged into `main` as a merge commit (6eaca71). ZP had approved it on
+  2026-12-10 and the 48-hour merge window had passed, so MM merged it as backup.
+- `main` merged into MM's stack again, bottom up, no rebase or force-push: #48 and the stack both
+  edit `CONTRIBUTIONS.md` and `docs/decisions.md`. Both sides are kept everywhere, decisions and
+  handoff entries in date order. No code changed and every PR's own diff is the same as before.
+- ruff is clean and pytest passes on every branch: 121 passed, 2 skipped at the top (#38). Merged
+  in order, #27 to #38 go into `main` without conflicts.
+
+Next
+- ZP: review #27 first, then #28–#33, #37 and #38. SP can review #27 if ZP is away: the 48-hour
+  review window has passed.
+- Still conflicting, for their owners: #34 with `mm/feat/loader` (`CONTRIBUTIONS.md`, this file),
+  #42 with `mm/data/eval-sample` (`tests/test_cli.py`: take the base's version), and #51 and #53
+  with `main` (this file only: keep every entry, newest first).
+- MM: label the 50 episodes (#22); review #53 once it merges cleanly.
+
+Blockers
+- #27 needs an approval; everything stacked on it waits.
+
 ## 2026-12-10 · driver: MM
 
 Done
