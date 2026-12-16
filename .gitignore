@@ -21,7 +21,7 @@ dist/
 !.env.example
 
 # Data, videos, model weights, W&B (they go to Hugging Face, not git)
-data/
+/data/
 datasets/
 *.parquet
 *.mp4

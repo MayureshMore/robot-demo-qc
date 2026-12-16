@@ -105,11 +105,13 @@ pre-commit install
 ```
 
 ```bash
-ln -sf ../../.githooks/pre-push .git/hooks/pre-push
+cp .githooks/pre-push .git/hooks/pre-push
 ```
 
-The second command installs a guard that refuses any push to `main`; `main` changes only through
-a reviewed pull request (decision D10).
+The last command installs a guard that refuses any push to `main`; `main` changes only through
+a reviewed pull request (decision D10). It works on any OS, including Git Bash on Windows. Copy it
+again when `.githooks/pre-push` changes. Don't set `core.hooksPath` instead: pre-commit refuses to
+install its hooks while it is set.
 
 ```bash
 pre-commit run --all-files
