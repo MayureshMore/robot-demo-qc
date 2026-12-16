@@ -76,6 +76,12 @@ Python 3.12+.
 pip install -e ".[dev]"
 ```
 
+To open real datasets, add LeRobot (it pulls in PyTorch):
+
+```bash
+pip install -e ".[dev,lerobot]"
+```
+
 ```bash
 pre-commit install
 ```
@@ -93,6 +99,12 @@ pre-commit run --all-files
 
 ```bash
 pytest -q
+```
+
+Tests that download real datasets are skipped unless asked for:
+
+```bash
+pytest -q --run-network
 ```
 
 Branches, commit format, authorship and PR rules are in [CLAUDE.md](CLAUDE.md). Who did what is

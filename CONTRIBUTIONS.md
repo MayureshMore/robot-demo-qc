@@ -17,6 +17,8 @@ Workstream: setup, VLM judge, evaluation and statistics, integration (M0, M2, M3
 - **T1 interfaces** (#2, `mm/feat/interfaces`): `schema.py` (scan CSV, judge runs, own labels,
   `CheckResult`, `Draft`), `Episode` and the `VideoSource` protocol, test fakes (`make_episode`,
   `FakeVideo`), `provenance.py`, and the `demo-qc` CLI with per-module commands; 35 tests.
+- **T2 loader** (#3, `mm/feat/loader`): `PackedVideo` (PyAV, local or Hub range reads, episode offsets
+  in one place) and `DemoDataset` (LeRobot → `Episode`s); LeRobot optional (D11).
 - **Merge method** (D17, `mm/docs/merge-commits`): P2 merges with merge commits, so stacked PRs
   need no rebase after a merge and approvals stay valid; CLAUDE.md section 3 notes the exception.
 - **Prototype before the split.** Before the work was split into workstreams, MM built a
@@ -56,3 +58,4 @@ A PR that builds on code from `mm/chore/prototype-snapshot` adds a row here.
 |---|---|---|---|
 | #2 | `demo_qc/provenance.py` | `tool_commit`, `config_hash` (MM's own prototype code) | MM: added `stamp()`; 'unknown' outside git |
 | #2 | `demo_qc/load.py` | `Episode` fields (MM's own prototype code) | MM: added `source`, `label`, checks; video reader left for #3 |
+| #3 | `demo_qc/video.py`, `demo_qc/load.py` | `VideoSource` decoding and `DemoDataset` (MM's own prototype code) | MM: split reader from loader, `from_arrays` for tests, videos not downloaded by default |
